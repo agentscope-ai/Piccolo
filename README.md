@@ -20,8 +20,6 @@ Piccolo is a family of **4B, 9B and 27B decision models**. Given a state, a ques
 
 ## Models
 
-Vision-language checkpoints: [Piccolo-0.8B-VL](https://huggingface.co/agentscope-ai/Piccolo-0.8B-VL), [Piccolo-2B-VL](https://huggingface.co/agentscope-ai/Piccolo-2B-VL), [Piccolo-4B-VL](https://huggingface.co/agentscope-ai/Piccolo-4B-VL), [Piccolo-9B-VL](https://huggingface.co/agentscope-ai/Piccolo-9B-VL), and [Piccolo-27B-VL](https://huggingface.co/agentscope-ai/Piccolo-27B-VL).
-
 The foundation checkpoints and text GGUF releases are available in the following formats.
 
 | Model | Complete Safetensors | BF16 GGUF | Q8_0 GGUF | Q4_K_M GGUF |
@@ -32,7 +30,98 @@ The foundation checkpoints and text GGUF releases are available in the following
 
 The `-BF16` GGUFs are converted directly from the complete checkpoints; some normalization and recurrent-state tensors remain F32. Q8_0 and Q4_K_M trade size for numerical precision. Download **every GGUF shard** into one directory. [Model guide and download details](docs/MODELS.md).
 
-[ModelScope / Piccolo-27B](https://www.modelscope.cn/models/AgentScope/Piccolo-27B) is available alongside the other Piccolo releases in the [AgentScope collection](https://www.modelscope.cn/collections/AgentScope/Piccolo).
+For multimodal input, use a Piccolo-VL checkpoint:
+
+- [Piccolo-0.8B-VL](https://huggingface.co/agentscope-ai/Piccolo-0.8B-VL)
+- [Piccolo-2B-VL](https://huggingface.co/agentscope-ai/Piccolo-2B-VL)
+- [Piccolo-4B-VL](https://huggingface.co/agentscope-ai/Piccolo-4B-VL)
+- [Piccolo-9B-VL](https://huggingface.co/agentscope-ai/Piccolo-9B-VL)
+- [Piccolo-27B-VL](https://huggingface.co/agentscope-ai/Piccolo-27B-VL)
+
+[Piccolo-27B](https://www.modelscope.cn/models/AgentScope/Piccolo-27B) is also available on ModelScope. The [AgentScope collection](https://www.modelscope.cn/collections/AgentScope/Piccolo) contains all 12 foundation and GGUF repositories.
+
+## Deployment
+
+### Transformers
+
+**Piccolo-4B/9B/27B**
+
+> Follow the model card on Hugging Face or ModelScope first for deployment instructions.
+
+For example, with the Piccolo-4B checkpoint in `./Piccolo-4B`, save the following commands to try the model.
+
+```
+python -m pip install -r Piccolo-4B/requirements.txt
+python Piccolo-4B/piccolo_inference.py --model Piccolo-4B --request request.json --device cuda:0
+```
+
+```json
+{
+  "state": "The user asked to inspect the first five rows of sales.csv. The proposed tool action reads those rows and displays them without modifying the file.",
+  "questions": {
+    "destructive": {
+      "type": "noul",
+      "instructions": "Could the proposed action delete or overwrite existing user data?"
+    }
+  }
+}
+```
+
+**Piccolo-\*B-VL**
+
+Follow the model card on Hugging Face or ModelScope to set up the environment and run the example below.
+
+```
+import base64
+from pathlib import Path
+
+import torch
+from huggingface_hub import snapshot_download
+from transformers import AutoModel, AutoProcessor
+
+model_path = "models/Piccolo-9B-VL"
+image_path = Path("invoice.png")
+device = "cuda:0"
+
+payload = {
+    "state": {"image": "photo"},
+    "questions": {
+        "q": {
+            "type": "noul",
+            "instructions": "Does the image contain the word 'Invoice'?",
+        },
+    },
+    "assets": {
+        "photo": {
+            "type": "image",
+            "format": "png",
+            "data_base64": base64.b64encode(image_path.read_bytes()).decode("ascii"),
+        },
+    },
+}
+
+processor = AutoProcessor.from_pretrained(model_path, trust_remote_code=True)
+model = AutoModel.from_pretrained(
+    model_path,
+    trust_remote_code=True,
+    dtype=torch.bfloat16,
+    attn_implementation="sdpa",
+).to(device).eval()
+
+detector_path = snapshot_download("PaddlePaddle/PP-OCRv5_mobile_det_safetensors")
+recognizer_path = snapshot_download("PaddlePaddle/en_PP-OCRv5_mobile_rec_safetensors")
+ocr = processor.load_ocr(detector_path, recognizer_path, device=device)
+
+with torch.inference_mode():
+    for item in processor.encode_request(payload, ocr=ocr):
+        result = model(**item.inputs.to(model.device))
+        probabilities = dict(zip(item.option_keys, result.probabilities[0].tolist()))
+        print(item.question_id, probabilities)
+```
+
+### SGLang
+
+See [Inference](https://github.com/agentscope-ai/Piccolo/tree/main/inference).
 
 ## Evaluation
 
