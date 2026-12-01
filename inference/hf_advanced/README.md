@@ -1,0 +1,79 @@
+# Piccolo Hugging Face Inference and Vision Evaluation
+
+## Installation
+
+Run the following commands from the project root. Python 3.12 or later is required. If `causal-conv1d` needs to be built from source, install the CUDA toolkit and a C++ compiler, then set `CUDA_HOME` to the directory containing `bin/nvcc`.
+
+```bash
+export UV_INDEX_URL="https://mirrors.aliyun.com/pypi/simple/"
+uv sync
+./download_ocr_models.sh
+```
+
+For native NVFP4, run `uv sync --extra nvfp4`.
+
+## Download the Model
+
+```bash
+.venv/bin/hf download agentscope-ai/Piccolo-9B-VL --local-dir models/Piccolo-9B-VL
+```
+
+## Test Inference
+
+```bash
+MODEL="$PWD/models/Piccolo-9B-VL"
+IMAGE=/path/to/invoice.png
+
+# BF16
+.venv/bin/piccolo-infer "$MODEL" "$IMAGE" --precision bf16 --ocr-device cuda:0
+
+# NVFP4
+.venv/bin/piccolo-infer "$MODEL" "$IMAGE" --precision nvfp4 --ocr-device cuda:0
+```
+
+## Evaluation
+
+### Run Evaluation and Scoring in One Command
+
+```bash
+CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 ./eval_decision_index_vision.sh
+```
+
+By default, the script uses `models/Piccolo-9B-VL` and BF16. You can pass a checkpoint and an output directory, or set `PRECISION=nvfp4` to use native NVFP4. If you already have the Vision dataset, set `VISION_SUITE` to its directory. See the next section for the Hugging Face access and font requirements for the first rebuild. Scores are written to `vision-scores.json` in the run directory.
+
+### Install Decision Index and Build the Vision Dataset
+
+Before rebuilding the dataset for the first time, log in to Hugging Face and make sure you have access to Winoground. On Linux, you can set `DECISION_INDEX_FONT` to the path of the Arial Bold font file so the Mind2Web images pass validation.
+
+```bash
+DI_WORK="$PWD/.cache/decision-index-vision"
+SUITE="$DI_WORK/vision"
+
+mkdir -p "$DI_WORK"
+git clone https://github.com/apolinario/decision-index.git "$DI_WORK/decision-index"
+git -C "$DI_WORK/decision-index" checkout --detach 25c6ec7b6b5f44a216c63c3a700de3a9c6d6699d
+uv venv --python 3.12 "$DI_WORK/.venv"
+uv pip install --python "$DI_WORK/.venv/bin/python" -e "$DI_WORK/decision-index[vision]" 'Pillow==12.3.0'
+
+if [ ! -f "$SUITE/vision-rows.jsonl" ]; then
+  HF_HUB_DISABLE_XET=1 "$DI_WORK/.venv/bin/python" -m decision_index suite rebuild --vision --work "$DI_WORK"
+fi
+```
+
+### Run Decision Index Vision Evaluation and Scoring
+
+```bash
+MODEL="$PWD/models/Piccolo-9B-VL"
+PRECISION=bf16  # Set to nvfp4 to use native NVFP4
+RUN="runs/piccolo-vision-$PRECISION"
+
+PYTHONPATH="$DI_WORK/decision-index" CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 \
+.venv/bin/python -u -m decision_index vision run \
+  --engine piccolo_vision_engine:PiccoloVision \
+  --dir "$SUITE" --model "$MODEL" \
+  --option "ocr_models=$PWD/models" --option "precision=$PRECISION" \
+  --workers 8 --out "$RUN"
+
+"$DI_WORK/.venv/bin/python" -m decision_index vision score \
+  --dir "$SUITE" --results "$RUN/results.jsonl" --out "$RUN"
+```

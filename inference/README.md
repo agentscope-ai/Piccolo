@@ -8,6 +8,7 @@ checkpoints support local Transformers inference and HTTP serving through SGLang
 | Task | Guide | Scope |
 | --- | --- | --- |
 | Local HF inference | [HF guide](hf/README.md) | AutoModel/AutoProcessor, input encoding and result handling |
+| Advanced HF inference | [HF guide](hf_advanced/README.md) | An example wrapper for running Hugging Face inference in a benchmark |
 | HTTP serving | [SGLang guide](sglang/README.md) | Installation, startup, HTTP requests and runtime constraints |
 | Checkpoint preparation | [Checkpoint tools](../scripts/checkpoints/README.md) | Qwen3.5 conversion, source packaging, loop configuration and structural validation |
 
