@@ -1,4 +1,4 @@
-# Piccolo Hugging Face Inference and Vision Evaluation
+# Piccolo Hugging Face Inference and Evaluation
 
 ## Installation
 
@@ -33,7 +33,29 @@ IMAGE=/path/to/invoice.png
 
 ## Evaluation
 
-### Run Evaluation and Scoring in One Command
+### Decision Index Text
+
+From `inference/hf_advanced`, pass a local Piccolo HF checkpoint using the
+[current checkpoint format](../README.md#checkpoint-requirements). Both text and
+VL checkpoints can run the full Decision Index 0.3 text suite on one CUDA GPU.
+
+```bash
+CUDA_VISIBLE_DEVICES=0 ./eval_decision_index_text.sh /path/to/checkpoint
+```
+
+The default precision is BF16. Set `PRECISION=nvfp4` or `PRECISION=nvfp4-sim` on
+supported GPUs. Set `TEXT_SUITE` to reuse a prepared 0.3 suite, `DI_WORK` to change
+the cache directory, or `DI_CODE` to reuse a Decision Index checkout at
+`25c6ec7b6b5f44a216c63c3a700de3a9c6d6699d`. If the suite needs to be rebuilt,
+accept the [HLE dataset terms](https://huggingface.co/datasets/cais/hle) and log
+in to Hugging Face beforehand. The rebuild needs about 7 GB of downloads and
+17 GB of working space.
+
+The script writes `results.jsonl` and `scores.json` to a new directory under
+`runs/`. To resume, pass the previous run directory as the second argument and
+use the same checkpoint, precision, and suite.
+
+### Run Vision Evaluation and Scoring in One Command
 
 ```bash
 CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 ./eval_decision_index_vision.sh
