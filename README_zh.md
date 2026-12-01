@@ -20,9 +20,7 @@ Piccolo 是一个 **4B、9B、27B 决策模型系列**。给定当前状态、�
 
 ## 模型下载
 
-Vision-language checkpoints: [Piccolo-0.8B-VL](https://huggingface.co/agentscope-ai/Piccolo-0.8B-VL), [Piccolo-2B-VL](https://huggingface.co/agentscope-ai/Piccolo-2B-VL), [Piccolo-4B-VL](https://huggingface.co/agentscope-ai/Piccolo-4B-VL), [Piccolo-9B-VL](https://huggingface.co/agentscope-ai/Piccolo-9B-VL), and [Piccolo-27B-VL](https://huggingface.co/agentscope-ai/Piccolo-27B-VL).
-
-The foundation checkpoints and text GGUF releases are available in the following formats.
+模型 checkpoints 与 GGUF 版可从如下链接下载：
 
 | 模型 | 完整 Safetensors | BF16 GGUF | Q8_0 GGUF | Q4_K_M GGUF |
 | --- | --- | --- | --- | --- |
@@ -32,7 +30,100 @@ The foundation checkpoints and text GGUF releases are available in the following
 
 `-BF16` GGUF 从完整 Safetensors 直接转换，部分归一化和递归状态张量保留 F32；Q8_0、Q4_K_M 用较小体积换取一定数值精度损失。下载分片模型时，须将**全部 GGUF 分片放在同一目录**。[完整模型说明、固定 revision 与限制](docs/MODELS.md)。
 
-[ModelScope / Piccolo-27B](https://www.modelscope.cn/models/AgentScope/Piccolo-27B) 已开放下载，全部 12 个 Piccolo 仓库收录在 [AgentScope 模型合集](https://www.modelscope.cn/collections/AgentScope/Piccolo)。
+多模态版本模型 checkpoint 对图像多模态问题表现更佳，可以从如下链接下载：
+
+- [Piccolo-0.8B-VL](https://huggingface.co/agentscope-ai/Piccolo-0.8B-VL)
+- [Piccolo-2B-VL](https://huggingface.co/agentscope-ai/Piccolo-2B-VL)
+- [Piccolo-4B-VL](https://huggingface.co/agentscope-ai/Piccolo-4B-VL)
+- [Piccolo-9B-VL](https://huggingface.co/agentscope-ai/Piccolo-9B-VL)
+- [Piccolo-27B-VL](https://huggingface.co/agentscope-ai/Piccolo-27B-VL)
+
+同时，[ModelScope / Piccolo-27B](https://www.modelscope.cn/models/AgentScope/Piccolo-27B) 已开放下载，全部 12 个 Piccolo 仓库收录在 [AgentScope 模型合集](https://www.modelscope.cn/collections/AgentScope/Piccolo)。
+
+## 部署方法
+
+### 基于 transformers 部署
+
+**Piccolo-4B/9B/27B**
+
+> 优先参照 HuggingFace 或 ModelScope 的模型卡部署。
+
+在下载完模型 checkpoint 后，使用如下命令即可测试模型
+
+```
+python -m pip install -r Piccolo-4B/requirements.txt
+python Piccolo-4B/piccolo_inference.py --model Piccolo-4B --request request.json --device cuda:0
+```
+
+request.json 示范
+
+```
+{
+  "state": "The user asked to inspect the first five rows of sales.csv. The proposed tool action reads those rows and displays them without modifying the file.",
+  "questions": {
+    "destructive": {
+      "type": "noul",
+      "instructions": "Could the proposed action delete or overwrite existing user data?"
+    }
+  }
+}
+```
+
+**Piccolo-*B-VL**
+
+请直接参照 HuggingFace 或 ModelScope 的模型卡配置环境并运行：
+
+```
+import base64
+from pathlib import Path
+
+import torch
+from huggingface_hub import snapshot_download
+from transformers import AutoModel, AutoProcessor
+
+model_path = "models/Piccolo-9B-VL"
+image_path = Path("invoice.png")
+device = "cuda:0"
+
+payload = {
+    "state": {"image": "photo"},
+    "questions": {
+        "q": {
+            "type": "noul",
+            "instructions": "Does the image contain the word 'Invoice'?",
+        },
+    },
+    "assets": {
+        "photo": {
+            "type": "image",
+            "format": "png",
+            "data_base64": base64.b64encode(image_path.read_bytes()).decode("ascii"),
+        },
+    },
+}
+
+processor = AutoProcessor.from_pretrained(model_path, trust_remote_code=True)
+model = AutoModel.from_pretrained(
+    model_path,
+    trust_remote_code=True,
+    dtype=torch.bfloat16,
+    attn_implementation="sdpa",
+).to(device).eval()
+
+detector_path = snapshot_download("PaddlePaddle/PP-OCRv5_mobile_det_safetensors")
+recognizer_path = snapshot_download("PaddlePaddle/en_PP-OCRv5_mobile_rec_safetensors")
+ocr = processor.load_ocr(detector_path, recognizer_path, device=device)
+
+with torch.inference_mode():
+    for item in processor.encode_request(payload, ocr=ocr):
+        result = model(**item.inputs.to(model.device))
+        probabilities = dict(zip(item.option_keys, result.probabilities[0].tolist()))
+        print(item.question_id, probabilities)
+```
+
+### 基于 SGLang 部署
+
+参考 [推理](https://github.com/agentscope-ai/Piccolo/tree/main/inference)。
 
 ## 评测表现
 
