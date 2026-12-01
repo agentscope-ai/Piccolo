@@ -1,0 +1,46 @@
+[project]
+name = "piccolo-hf-advanced"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "torch>=2.11",
+    "torchvision",
+    "transformers==5.19.0",
+    "safetensors>=0.8",
+    "pydantic>=2.0",
+    "Pillow>=11.3.0",
+    "httpx>=0.27.0",
+    "jinja2>=3.1.0",
+    "opencv-python-headless",
+    "pyclipper",
+    "causal-conv1d==1.7.0",
+    "flash-linear-attention>=0.6.0",
+]
+
+[project.optional-dependencies]
+nvfp4 = ["kernels>=0.17.0,<0.18.0"]
+
+[project.scripts]
+piccolo-infer = "demo_ocr:main"
+
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+py-modules = [
+    "piccolo_inference", "piccolo_quantization", "piccolo_nvfp4_sim",
+    "demo_ocr", "piccolo_vision_engine",
+]
+
+[tool.uv.extra-build-dependencies]
+causal-conv1d = [{ requirement = "torch", match-runtime = true }, "packaging", "ninja"]
+
+# The source package declares these dependencies as dynamic.
+[[tool.uv.dependency-metadata]]
+name = "causal-conv1d"
+version = "1.7.0"
+requires-python = ">=3.9"
+requires-dist = ["torch", "packaging", "ninja"]
