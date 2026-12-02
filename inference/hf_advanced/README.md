@@ -2,16 +2,21 @@
 
 ## Installation
 
-Run the following commands from the project root. Python 3.12 or later is required. If `causal-conv1d` needs to be built from source, install the CUDA toolkit and a C++ compiler, then set `CUDA_HOME` to the directory containing `bin/nvcc`.
+From the Piccolo repository root, enter `inference/hf_advanced` and use that
+working directory for the commands below. The CUDA workflows require an NVIDIA
+GPU with a compatible driver, Bash, `uv`, and Python 3.12 or later. Evaluation
+also requires Git. If `causal-conv1d` builds from source, install the CUDA toolkit
+and a C++ compiler, then set `CUDA_HOME` to the toolkit directory containing
+`bin/nvcc`.
 
 ```bash
+cd inference/hf_advanced
 export UV_INDEX_URL="https://mirrors.aliyun.com/pypi/simple/"
 uv sync
 ./download_ocr_models.sh
 ```
 
-For native NVFP4, run `uv sync --extra nvfp4`.
-
+For native NVFP4 on Blackwell (SM100+), run `uv sync --extra nvfp4`.
 ## Download the Model
 
 ```bash
@@ -90,15 +95,31 @@ use the same checkpoint, precision, and suite.
 
 ### Run Vision Evaluation and Scoring in One Command
 
+From `inference/hf_advanced`, download the VL checkpoint as shown above, then run:
+
 ```bash
-CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 ./benchmarks/eval_decision_index_vision.sh
+CUDA_VISIBLE_DEVICES=0 ./benchmarks/eval_decision_index_vision.sh
 ```
 
-By default, the script uses `models/Piccolo-9B-VL` and BF16. You can pass a checkpoint and an output directory, or set `PRECISION=nvfp4` to use native NVFP4. If you already have the Vision dataset, set `VISION_SUITE` to its directory. See the next section for the Hugging Face access and font requirements for the first rebuild. Scores are written to `vision-scores.json` in the run directory.
+The script defaults to `models/Piccolo-9B-VL` and BF16. It prepares the OCR
+models and public Vision dataset as needed, then writes `results.jsonl` and
+`vision-scores.json` under `runs/piccolo-vision-$PRECISION`. Pass a checkpoint and
+an output directory as positional arguments to override the defaults. To use
+multiple GPUs, list them in `CUDA_VISIBLE_DEVICES`. The worker count defaults to
+the number of visible GPUs, each of which must fit a full checkpoint and OCR models.
 
-### Install Decision Index and Build the Vision Dataset
+Set `VISION_SUITE` to a directory containing `vision-rows.jsonl` to reuse an
+existing dataset. To build the suite, log in to Hugging Face and obtain access
+to Winoground. On Linux, set `DECISION_INDEX_FONT` to the path of the Arial Bold
+font file for Mind2Web image validation.
 
-Before rebuilding the dataset for the first time, log in to Hugging Face and make sure you have access to Winoground. On Linux, you can set `DECISION_INDEX_FONT` to the path of the Arial Bold font file so the Mind2Web images pass validation.
+### Advanced Vision Workflow
+
+Build the dataset separately or score existing predictions with the commands below.
+Run them from `inference/hf_advanced`. Use the project environment, local VL
+checkpoint, and OCR models prepared in the installation and download steps above.
+
+#### Build the Vision Dataset
 
 ```bash
 DI_WORK="$PWD/.cache/decision-index-vision"
@@ -115,19 +136,22 @@ if [ ! -f "$SUITE/vision-rows.jsonl" ]; then
 fi
 ```
 
-### Run Decision Index Vision Evaluation and Scoring
+#### Run Inference and Score Predictions
+
+The commands use `DI_WORK` and `SUITE` from the previous step. To score an
+existing run, set `RUN` to its directory and run the final command.
 
 ```bash
 MODEL="$PWD/models/Piccolo-9B-VL"
-PRECISION=bf16  # Set to nvfp4 to use native NVFP4
+PRECISION=bf16
 RUN="runs/piccolo-vision-$PRECISION"
 
-PYTHONPATH="$PWD/benchmarks:$DI_WORK/decision-index" CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 \
+PYTHONPATH="$PWD/benchmarks:$PWD:$DI_WORK/decision-index" CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=0 \
 .venv/bin/python -u -m decision_index vision run \
   --engine piccolo_vision_engine:PiccoloVision \
   --dir "$SUITE" --model "$MODEL" \
   --option "ocr_models=$PWD/models" --option "precision=$PRECISION" \
-  --workers 8 --out "$RUN"
+  --workers 1 --out "$RUN"
 
 "$DI_WORK/.venv/bin/python" -m decision_index vision score \
   --dir "$SUITE" --results "$RUN/results.jsonl" --out "$RUN"
