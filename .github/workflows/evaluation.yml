@@ -1,0 +1,90 @@
+name: Benchmark Evaluation
+
+on:
+  workflow_dispatch:
+    inputs:
+      runner_label:
+        description: Label of the self-hosted Linux GPU runner
+        type: string
+        default: gpu
+        required: true
+      text_checkpoint:
+        description: Absolute path to the checkpoint for text and application benchmarks
+        type: string
+        required: true
+      vision_checkpoint:
+        description: Absolute path to the VL checkpoint for Decision Index Vision
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  evaluate:
+    runs-on: [self-hosted, linux, '${{ inputs.runner_label }}']
+    timeout-minutes: 1440
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: false
+
+      - name: Run all benchmarks and collect results
+        working-directory: inference/hf_advanced
+        shell: bash
+        env:
+          TEXT_CHECKPOINT: ${{ inputs.text_checkpoint }}
+          VISION_CHECKPOINT: ${{ inputs.vision_checkpoint }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          ARTIFACT_DIR: ${{ runner.temp }}/piccolo-evaluation-${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          mkdir -p "$ARTIFACT_DIR"
+          evaluated_at=$(date -u +%F)
+          failed=0
+
+          run_benchmark() {
+            local benchmark=$1 script=$2 checkpoint=$3 score_file=$4
+            local output="$ARTIFACT_DIR/$benchmark"
+            local model=${checkpoint%/}
+            local run_status=0 export_status=skipped
+
+            printf '::group::%s\n' "$benchmark"
+            bash "benchmarks/$script" "$checkpoint" "$output" || run_status=$?
+            if [[ -f "$output/$score_file" ]]; then
+              export_status=0
+              python ../../evaluation/align_results.py "$benchmark" "$output" \
+                "$ARTIFACT_DIR/results.json" --model "${model##*/}" \
+                --evaluated-at "$evaluated_at" || export_status=$?
+            fi
+            printf '::endgroup::\n'
+
+            printf '%s\t%s\t%s\n' "$benchmark" "$run_status" "$export_status" >> "$ARTIFACT_DIR/status.tsv"
+            if [[ $run_status != 0 || $export_status != 0 ]]; then
+              printf '::error::%s exited with benchmark status %s and export status %s\n' \
+                "$benchmark" "$run_status" "$export_status"
+              failed=1
+            fi
+          }
+
+          printf 'benchmark\trun_exit\texport_exit\n' > "$ARTIFACT_DIR/status.tsv"
+          run_benchmark harnessjevbench eval_harnessjevbench.sh "$TEXT_CHECKPOINT" harness/scores-hard.json
+          run_benchmark datajevbench eval_datajevbench.sh "$TEXT_CHECKPOINT" scores.json
+          run_benchmark jevbench eval_jevbench.sh "$TEXT_CHECKPOINT" summary.json
+          run_benchmark decisionindex eval_decision_index_text.sh "$TEXT_CHECKPOINT" scores.json
+          run_benchmark decisionindex-vision eval_decision_index_vision.sh "$VISION_CHECKPOINT" vision-scores.json
+          exit "$failed"
+
+      - name: Upload benchmark results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: piccolo-evaluation-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/piccolo-evaluation-${{ github.run_id }}-${{ github.run_attempt }}
+          include-hidden-files: true
+          if-no-files-found: warn

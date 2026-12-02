@@ -27,6 +27,22 @@ Run the 5 benchmarks from [the local HF evaluation guide](../inference/hf_advanc
 
 Follow this [doc](../inference/hf_advanced/README.md) to evaluate those suites.
 
+## Run on GitHub Actions
+
+Open **Actions → Benchmark Evaluation → Run workflow** and enter the runner
+label and the absolute paths to the text and VL checkpoints. The workflow uses a
+self-hosted Linux runner labeled `gpu` by default. Prepare the CUDA driver, Git,
+`flock`, and checkpoints on the runner. The workflow installs Python 3.12 and
+`uv`. If the public Decision Index suites need to be rebuilt, provide a repository
+secret named `HF_TOKEN` with the required dataset access, or authenticate on the
+runner. See the [Vision setup](../inference/hf_advanced/README.md#run-vision-evaluation-and-scoring-in-one-command)
+for the font requirement.
+
+Download `piccolo-evaluation-<run-id>-<attempt>` from the workflow run's
+**Artifacts** section. It contains each benchmark's full run directory, including
+nested and hidden files, plus the aligned `results.json` and `status.tsv` with run
+and export statuses. A benchmark failure does not stop the remaining benchmarks.
+
 ## Export a local result
 
 From the repository root, run the exporter once per benchmark run. It creates
