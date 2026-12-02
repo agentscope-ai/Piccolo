@@ -32,7 +32,7 @@ build-backend = "setuptools.build_meta"
 [tool.setuptools]
 py-modules = [
     "piccolo_inference", "piccolo_quantization", "piccolo_nvfp4_sim",
-    "demo_ocr", "piccolo_vision_engine",
+    "demo_ocr",
 ]
 
 [tool.uv.extra-build-dependencies]

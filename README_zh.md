@@ -221,7 +221,7 @@ bash scripts/run.sh
 | [models/](models/README.md) | 已发布模型入口与固定 revision 清单 |
 | [inference/](inference/README.md) | HF 推理与 SGLang 服务 |
 | [examples/](examples/README.md) | 最小决策请求与本地调用 |
-| [evaluation/](evaluation/README.md) | 基准成绩与一键复现脚本 |
+| [evaluation/](evaluation/README.md) | 基准成绩与本地评测指南 |
 | [arena/](arena/README.md) | 交互应用、引擎、榜单和回放 |
 | [arena/docs/WEBSITE.md](arena/docs/WEBSITE.md) | 双语官网源码、Method 图示与本地预览 |
 | [examples/workflows/](examples/workflows/README.md) | 12 个双语 Harness / Data 工作流案例 |

@@ -8,6 +8,7 @@ from piccolo_quantization import PRECISIONS
 
 
 def main():
+    """Score one yes/no question and print candidate logits and probabilities."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("model_path", type=Path, help="Path to a Piccolo or PiccoloLoop checkpoint")
     parser.add_argument("image", nargs="?", type=Path, help="Local image containing English text")

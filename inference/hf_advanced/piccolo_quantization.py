@@ -63,6 +63,12 @@ def _quantize_gdn(model):
 
 
 def load_model(model_path, device, dtype, precision):
+    """Load the local checkpoint on the target device at the requested precision.
+
+    Hold the shared lock during Transformers loading, which can temporarily change
+    the process-wide default dtype. Device transfers and quantization performed
+    after loading operate on this model instance and run outside the lock.
+    """
     options = {
         "trust_remote_code": True,
         "local_files_only": True,

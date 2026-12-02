@@ -23,6 +23,10 @@ class PiccoloPrediction:
 class PiccoloInference:
     def __init__(self, model_path, *, device="cuda:0", ocr_models=None,
                  ocr_device=None, max_pixels=None, precision="bf16"):
+        """Load a local checkpoint and its processor for one inference device.
+
+        When OCR models are supplied, load them on the same device by default.
+        """
         self.model_path = str(Path(model_path).expanduser().resolve())
         self.device = torch.device(device)
         validate_precision(precision, self.device)
@@ -49,6 +53,7 @@ class PiccoloInference:
                     "detector": str(directory / "PP-OCRv5_mobile_det_safetensors"),
                     "recognizer": str(directory / "en_PP-OCRv5_mobile_rec_safetensors"),
                 }
+                # OCR also constructs Transformers models and shares the same dtype lock.
                 with MODEL_LOAD_LOCK:
                     self.ocr = self.processor.load_ocr(**self.ocr_paths, device=str(self.ocr_device))
 

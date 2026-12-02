@@ -17,6 +17,11 @@ class PiccoloVision(Engine):
     latency = "Request wall time including GPU wait, image loading, OCR and inference; excludes model loading."
 
     def __init__(self, model, image_root, ocr_models, max_pixels=image_io.MAX_PIXELS, precision="bf16"):
+        """Keep one model and OCR instance resident on each visible GPU.
+
+        Workers borrow an available instance from the queue, so each GPU handles
+        one inference request at a time and the next free GPU can take new work.
+        """
         count = torch.cuda.device_count()
         if count == 0:
             raise RuntimeError("PiccoloVision requires at least one visible CUDA GPU.")

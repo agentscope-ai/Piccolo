@@ -3,7 +3,7 @@ set -euo pipefail
 
 if [[ ${1:-} == --help || ${1:-} == -h ]]; then
   cat <<'EOF'
-Usage: ./eval_decision_index_vision.sh [MODEL_DIR] [OUTPUT_DIR]
+Usage: ./benchmarks/eval_decision_index_vision.sh [MODEL_DIR] [OUTPUT_DIR]
 
 PRECISION=bf16|nvfp4|nvfp4-sim (default: bf16)
 CUDA_VISIBLE_DEVICES selects the GPUs; WORKERS defaults to the visible GPU count.
@@ -13,7 +13,7 @@ EOF
   exit 0
 fi
 
-project=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+project=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 model=${1:-"$project/models/Piccolo-9B-VL"}
 precision=${PRECISION:-bf16}
 out=${2:-"$project/runs/piccolo-vision-$precision"}
@@ -110,7 +110,7 @@ if [[ ! -f "$suite/vision-rows.jsonl" ]]; then
     "$di_python" -u -m decision_index suite rebuild --vision --work "$di_work"
 fi
 
-PYTHONPATH="$project:$di_code" "$python" -u -m decision_index vision run \
+PYTHONPATH="$project/benchmarks:$project:$di_code" "$python" -u -m decision_index vision run \
   --engine piccolo_vision_engine:PiccoloVision \
   --dir "$suite" --model "$model" \
   --option "ocr_models=$ocr_models" --option "precision=$precision" \
