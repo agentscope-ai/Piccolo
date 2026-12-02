@@ -93,7 +93,7 @@ The script writes `results.jsonl` and `scores.json` to a new directory under
 `runs/`. To resume, pass the previous run directory as the second argument and
 use the same checkpoint, precision, and suite.
 
-### Run Vision Evaluation and Scoring in One Command
+### Decision Index Vision
 
 From `inference/hf_advanced`, download the VL checkpoint as shown above, then run:
 
