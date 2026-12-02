@@ -1,8 +1,9 @@
 """Run the official JevBench Python runner with local Piccolo predictions."""
 
+import argparse
 from pathlib import Path
 
-from piccolo_benchmark import LocalCandidates, checkpoint_identity, run_local, write_json
+from piccolo_benchmark import LocalCandidates, checkpoint_identity, write_json
 
 
 class PiccoloJevBench:
@@ -52,8 +53,6 @@ def run(model, precision, output, revision):
         tasks.extend(load_jsonl(str(Path("datasets/public") / f"{split}.jsonl")))
 
     run_dir = output
-    if any(path.name != ".run.lock" for path in run_dir.iterdir()):
-        raise SystemExit(f"JevBench requires a new run directory: {run_dir}")
     print(f"JevBench results: {run_dir}")
     adapter = PiccoloJevBench(model, precision)
     ledger = Ledger(str(run_dir / "ledger.jsonl"), cap_usd=0.0)
@@ -73,4 +72,10 @@ def run(model, precision, output, revision):
 
 
 if __name__ == "__main__":
-    run_local(run)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("model", type=Path)
+    parser.add_argument("precision")
+    parser.add_argument("output", type=Path)
+    parser.add_argument("revision")
+    args = parser.parse_args()
+    run(args.model, args.precision, args.output, args.revision)

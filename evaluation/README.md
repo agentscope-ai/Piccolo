@@ -23,7 +23,21 @@ Run the three application benchmarks from [the local HF evaluation guide](../inf
 | DataJevBench | [Official evaluator](https://github.com/datajuicer/DataJevBench) | 500 data-workflow questions |
 | JevBench | [Official evaluator](https://github.com/fstandhartinger/jevbench) | 231 public tasks across original, easy and hard |
 
-[benchmarks.json](benchmarks.json) pins the three application benchmark revisions. Follow the [Decision Index Text](../inference/hf_advanced/README.md#decision-index-text) or [Decision Index Vision](../inference/hf_advanced/README.md#run-vision-evaluation-and-scoring-in-one-command) workflow to evaluate those suites.
+Follow the [Decision Index Text](../inference/hf_advanced/README.md#decision-index-text) or [Decision Index Vision](../inference/hf_advanced/README.md#run-vision-evaluation-and-scoring-in-one-command) workflow to evaluate those suites.
+
+## Export a local result
+
+Convert one completed run to a separate file with the same structure as `results.json`.
+Replace `BENCHMARK` with `harnessjevbench`, `datajevbench`, `jevbench`, `decisionindex`
+(Text), or `decisionindex-vision`. Pass that benchmark's run directory and the actual
+evaluation date.
+
+```bash
+python evaluation/align_results.py BENCHMARK /path/to/run /path/to/local-results.json \
+  --model Piccolo-4B --evaluated-at YYYY-MM-DD
+```
+
+Decision Index exports include the public score. Use a distinct output file for each run.
 
 ## Local inference measurements
 

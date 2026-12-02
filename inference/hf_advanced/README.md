@@ -39,15 +39,19 @@ From `inference/hf_advanced`, pass a local Piccolo HF checkpoint. Each script lo
 it on the first visible CUDA GPU and runs the full benchmark with its official scorer.
 
 ```bash
-CUDA_VISIBLE_DEVICES=0 ./eval_harnessjevbench.sh /path/to/checkpoint
-CUDA_VISIBLE_DEVICES=0 ./eval_datajevbench.sh /path/to/checkpoint
-CUDA_VISIBLE_DEVICES=0 ./eval_jevbench.sh /path/to/checkpoint
+CUDA_VISIBLE_DEVICES=0 ./benchmarks/eval_harnessjevbench.sh /path/to/checkpoint
+CUDA_VISIBLE_DEVICES=0 ./benchmarks/eval_datajevbench.sh /path/to/checkpoint
+CUDA_VISIBLE_DEVICES=0 ./benchmarks/eval_jevbench.sh /path/to/checkpoint
 ```
 
-The default precision is BF16. Set `PRECISION=nvfp4` or `PRECISION=nvfp4-sim` on
-supported GPUs. The scripts fetch the [pinned benchmark sources](../../evaluation/benchmarks.json)
-on first use and reuse them under `.cache/`. Set `BENCHMARK_CACHE` to change the
-cache location or `BENCHMARK_CODE` to reuse a clean checkout at the pinned revision.
+Each script uses `uv` to install dependencies from `pyproject.toml`. The default
+precision is BF16. Set `PRECISION=nvfp4` to install the `nvfp4` extra, or set
+`PRECISION=nvfp4-sim` for simulated NVFP4 on supported GPUs.
+
+Application benchmark scripts require Git and `flock`. Each script fetches its
+benchmark repository on first use, checks out the pinned revision, and reuses
+it under `.cache/`. Set `BENCHMARK_CACHE` to change the cache location or
+`BENCHMARK_CODE` to use an existing checkout at the pinned revision.
 
 By default, each script creates a directory under `runs/`. Pass `OUTPUT_DIR` as
 the second argument to select your own run directory:
@@ -69,7 +73,7 @@ From `inference/hf_advanced`, pass a local Piccolo HF checkpoint using the
 VL checkpoints can run the full Decision Index 0.3 text suite on one CUDA GPU.
 
 ```bash
-CUDA_VISIBLE_DEVICES=0 ./eval_decision_index_text.sh /path/to/checkpoint
+CUDA_VISIBLE_DEVICES=0 ./benchmarks/eval_decision_index_text.sh /path/to/checkpoint
 ```
 
 The default precision is BF16. Set `PRECISION=nvfp4` or `PRECISION=nvfp4-sim` on
@@ -87,7 +91,7 @@ use the same checkpoint, precision, and suite.
 ### Run Vision Evaluation and Scoring in One Command
 
 ```bash
-CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 ./eval_decision_index_vision.sh
+CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 ./benchmarks/eval_decision_index_vision.sh
 ```
 
 By default, the script uses `models/Piccolo-9B-VL` and BF16. You can pass a checkpoint and an output directory, or set `PRECISION=nvfp4` to use native NVFP4. If you already have the Vision dataset, set `VISION_SUITE` to its directory. See the next section for the Hugging Face access and font requirements for the first rebuild. Scores are written to `vision-scores.json` in the run directory.
@@ -118,7 +122,7 @@ MODEL="$PWD/models/Piccolo-9B-VL"
 PRECISION=bf16  # Set to nvfp4 to use native NVFP4
 RUN="runs/piccolo-vision-$PRECISION"
 
-PYTHONPATH="$DI_WORK/decision-index" CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 \
+PYTHONPATH="$PWD/benchmarks:$DI_WORK/decision-index" CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 \
 .venv/bin/python -u -m decision_index vision run \
   --engine piccolo_vision_engine:PiccoloVision \
   --dir "$SUITE" --model "$MODEL" \

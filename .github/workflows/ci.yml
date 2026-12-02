@@ -48,12 +48,12 @@ jobs:
           done
           JEV_TEST_URL=http://127.0.0.1:18088 python -m pytest tests/test_sessions.py -q
       - name: Local evaluation syntax
-        working-directory: inference/hf_advanced
+        working-directory: inference/hf_advanced/benchmarks
         run: |
-          for script in eval_harnessjevbench.sh eval_datajevbench.sh eval_jevbench.sh eval_local_benchmark.sh; do
+          for script in *.sh; do
             bash -n "$script"
           done
-          python -m py_compile piccolo_benchmark.py piccolo_harnessjevbench.py piccolo_datajevbench.py piccolo_jevbench.py
+          python -m py_compile *.py
       - name: Frontend tests
         run: node --test arena/tests/*.test.cjs arena/tests/test_connections_transport.cjs
       - name: Generated website and workflow examples

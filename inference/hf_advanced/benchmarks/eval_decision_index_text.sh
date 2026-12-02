@@ -3,7 +3,7 @@ set -euo pipefail
 
 usage() {
   cat <<'EOF'
-Usage: ./eval_decision_index_text.sh MODEL_DIR [OUTPUT_DIR]
+Usage: ./benchmarks/eval_decision_index_text.sh MODEL_DIR [OUTPUT_DIR]
 
 Run and score the full Decision Index 0.3 text suite on a local Piccolo HF checkpoint.
 CUDA_VISIBLE_DEVICES selects the GPU; only the first visible GPU is used.
@@ -22,7 +22,7 @@ if [[ $# -lt 1 || $# -gt 2 ]]; then
   exit 2
 fi
 
-project=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+project=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 model=$1
 out=${2:-}
 precision=${PRECISION:-bf16}
@@ -93,6 +93,6 @@ if [[ -z $out ]]; then
   out=$(mktemp -d "$project/runs/piccolo-text-$precision.XXXXXXXX")
 fi
 printf 'Decision Index text results: %s\n' "$out"
-export PYTHONPATH="$project:$di_code"
+export PYTHONPATH="$project/benchmarks:$project:$di_code"
 exec "$python" -u -m decision_index pipeline --edition 0.3 --suite-dir "$suite" \
   --engine piccolo_text_engine:PiccoloText --model "$model" --option "precision=$precision" --out "$out"

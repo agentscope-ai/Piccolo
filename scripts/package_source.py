@@ -22,11 +22,12 @@ def main():
     paths = [p for p in paths if not excluded(p.removeprefix('arena/'))]
     required = {'README.md', 'arena/web/piccolo.html', 'arena/web/blog/content.js',
                 'arena/web/blog/assets/data-architecture.svg', 'examples/workflows/cases.json',
-                'evaluation/benchmarks.json', '.github/workflows/ci.yml',
-                'inference/hf_advanced/eval_harnessjevbench.sh', 'inference/hf_advanced/piccolo_harnessjevbench.py',
-                'inference/hf_advanced/eval_datajevbench.sh', 'inference/hf_advanced/piccolo_datajevbench.py',
-                'inference/hf_advanced/eval_jevbench.sh', 'inference/hf_advanced/piccolo_jevbench.py',
-                'inference/hf_advanced/eval_local_benchmark.sh', 'inference/hf_advanced/piccolo_benchmark.py',
+                'evaluation/results.json', 'evaluation/align_results.py', '.github/workflows/ci.yml',
+                'inference/hf_advanced/benchmarks/eval_harnessjevbench.sh', 'inference/hf_advanced/benchmarks/piccolo_harnessjevbench.py',
+                'inference/hf_advanced/benchmarks/eval_datajevbench.sh', 'inference/hf_advanced/benchmarks/piccolo_datajevbench.py',
+                'inference/hf_advanced/benchmarks/eval_jevbench.sh', 'inference/hf_advanced/benchmarks/piccolo_jevbench.py',
+                'inference/hf_advanced/benchmarks/piccolo_benchmark.py',
+                'inference/hf_advanced/benchmarks/benchmark_io.py',
                 'arena/web/playground/data/home-decision.json', 'arena/web/playground/home-demo.js'}
     if required - set(paths):
         raise ValueError('Required source files are not tracked: ' + ', '.join(sorted(required - set(paths))))
