@@ -15,29 +15,31 @@ Decision Index Vision scores belong to the VL checkpoints. Text scores and the t
 
 ## Reproduce the evaluations
 
-Run the three application benchmarks from [the local HF evaluation guide](../inference/hf_advanced/README.md#application-benchmarks). Each script loads a local Piccolo checkpoint and runs the pinned upstream evaluator and scorer on one CUDA GPU.
+Run the 5 benchmarks from [the local HF evaluation guide](../inference/hf_advanced/README.md#application-benchmarks). Each script loads a local Piccolo checkpoint and runs the pinned upstream evaluator and scorer on CUDA GPUs.
 
 | Benchmark | Source | Scope |
 | --- | --- | --- |
 | HarnessJevBench | [Official evaluator](https://github.com/agentscope-ai/HarnessJevBench) | Hard decisions and Soft probability distributions |
 | DataJevBench | [Official evaluator](https://github.com/datajuicer/DataJevBench) | 500 data-workflow questions |
 | JevBench | [Official evaluator](https://github.com/fstandhartinger/jevbench) | 231 public tasks across original, easy and hard |
+| Decision Index Text | [Official evaluator](https://github.com/apolinario/decision-index) | |
+| Decision Index Vision | [Official evaluator](https://github.com/apolinario/decision-index) | |
 
-Follow the [Decision Index Text](../inference/hf_advanced/README.md#decision-index-text) or [Decision Index Vision](../inference/hf_advanced/README.md#run-vision-evaluation-and-scoring-in-one-command) workflow to evaluate those suites.
+Follow this [doc](../inference/hf_advanced/README.md) to evaluate those suites.
 
 ## Export a local result
 
-Convert one completed run to a separate file with the same structure as `results.json`.
-Replace `BENCHMARK` with `harnessjevbench`, `datajevbench`, `jevbench`, `decisionindex`
-(Text), or `decisionindex-vision`. Pass that benchmark's run directory and the actual
-evaluation date.
+From the repository root, run the exporter once per benchmark run. It creates
+an output file in the `results.json` format if needed and appends one entry per
+invocation. Reuse the same output path to collect multiple runs.
 
 ```bash
-python evaluation/align_results.py BENCHMARK /path/to/run /path/to/local-results.json \
+python evaluation/align_results.py BENCHMARK /path/to/run local-results.json \
   --model Piccolo-4B --evaluated-at YYYY-MM-DD
 ```
 
-Decision Index exports include the public score. Use a distinct output file for each run.
+Benchmark names are `harnessjevbench`, `datajevbench`, `jevbench`, `decisionindex`
+(Text), and `decisionindex-vision`. Decision Index exports include the public score.
 
 ## Local inference measurements
 
