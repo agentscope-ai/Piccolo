@@ -30,14 +30,5 @@
       "jevbench",
       "datasets/public"
     ]
-  },
-  "decision-index": {
-    "repository": "https://github.com/apolinario/decision-index.git",
-    "revision": "25c6ec7b6b5f44a216c63c3a700de3a9c6d6699d",
-    "paths": [
-      "decision_index",
-      "hub",
-      "scripts"
-    ]
   }
 }

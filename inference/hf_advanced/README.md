@@ -33,6 +33,35 @@ IMAGE=/path/to/invoice.png
 
 ## Evaluation
 
+### Application Benchmarks
+
+From `inference/hf_advanced`, pass a local Piccolo HF checkpoint. Each script loads
+it on the first visible CUDA GPU and runs the full benchmark with its official scorer.
+
+```bash
+CUDA_VISIBLE_DEVICES=0 ./eval_harnessjevbench.sh /path/to/checkpoint
+CUDA_VISIBLE_DEVICES=0 ./eval_datajevbench.sh /path/to/checkpoint
+CUDA_VISIBLE_DEVICES=0 ./eval_jevbench.sh /path/to/checkpoint
+```
+
+The default precision is BF16. Set `PRECISION=nvfp4` or `PRECISION=nvfp4-sim` on
+supported GPUs. The scripts fetch the [pinned benchmark sources](../../evaluation/benchmarks.json)
+on first use and reuse them under `.cache/`. Set `BENCHMARK_CACHE` to change the
+cache location or `BENCHMARK_CODE` to reuse a clean checkout at the pinned revision.
+
+By default, each script creates a directory under `runs/`. Pass `OUTPUT_DIR` as
+the second argument to select your own run directory:
+
+| Benchmark | Score files | Resume with the same `OUTPUT_DIR` |
+| --- | --- | --- |
+| HarnessJevBench | `harness/scores-hard.json`, `harness/scores-soft.json` | Yes, continues from saved predictions and retains recorded failures |
+| DataJevBench | `scores.json` | Yes, retries failed tasks |
+| JevBench | `summary.json` | No, use a fresh directory |
+
+Resume with the same checkpoint and precision. Per-task predictions and other
+native artifacts stay in the run directory. Incomplete runs or invalid answers
+produce a nonzero exit status and leave the available results in place.
+
 ### Decision Index Text
 
 From `inference/hf_advanced`, pass a local Piccolo HF checkpoint using the

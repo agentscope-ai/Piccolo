@@ -219,7 +219,7 @@ Open **http://127.0.0.1:8080/**. See [Arena setup](arena/README.md), [API](arena
 | [models/](models/README.md) | Published model links and fixed revision manifest |
 | [inference/](inference/README.md) | HF inference and SGLang serving |
 | [examples/](examples/README.md) | Minimal decision request and local invocation |
-| [evaluation/](evaluation/README.md) | Benchmark results and one-command reproduction |
+| [evaluation/](evaluation/README.md) | Benchmark results and links to local evaluation |
 | [arena/](arena/README.md) | Interactive application, shared engines, results and replays |
 | [arena/docs/WEBSITE.md](arena/docs/WEBSITE.md) | Bilingual website source, Method figures and local preview |
 | [examples/workflows/](examples/workflows/README.md) | 12 bilingual Harness and Data workflow examples |
