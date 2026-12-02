@@ -28,9 +28,10 @@ def _write_json(path, data):
     )
 
 
-def read_hf_inference_assets(directory):
+def read_hf_inference_assets(directory, *, config=None):
     directory = Path(directory)
-    config = json.loads((directory / "config.json").read_text())
+    if config is None:
+        config = json.loads((directory / "config.json").read_text(encoding="utf-8"))
     model_type = config.get("model_type")
     if model_type not in MODEL_TYPES:
         raise ValueError("Expected a current Piccolo HF checkpoint")
@@ -51,7 +52,7 @@ def read_hf_inference_assets(directory):
     processor = json.loads((directory / "processor_config.json").read_text())
     if not isinstance(processor.get("auto_map", {}).get("AutoProcessor"), str):
         raise ValueError("Incomplete HF processor export")
-    template = (directory / "chat_template.jinja").read_text()
+    template = (directory / "chat_template.jinja").read_text(encoding="utf-8")
     from transformers.utils.chat_template_utils import _compile_jinja_template
 
     if not template.strip():
@@ -173,12 +174,21 @@ def write_hf_inference_assets(
 
 def validate_checkpoint(directory):
     """Check assets and every required tensor using headers and a meta-device model."""
+    metadata, _, _, _ = _validate_checkpoint(directory)
+    return metadata
+
+
+def _validate_checkpoint(directory, *, expected_model_type=None):
     import torch
     from safetensors import safe_open
     from transformers import AutoConfig, AutoModel, AutoProcessor
 
     directory = Path(directory)
-    metadata, _ = read_hf_inference_assets(directory)
+    source_config = json.loads((directory / "config.json").read_text(encoding="utf-8"))
+    model_type = source_config.get("model_type")
+    if expected_model_type is not None and model_type != expected_model_type:
+        raise ValueError(f"Expected a {expected_model_type} HF checkpoint, found {model_type!r}")
+    metadata, template = read_hf_inference_assets(directory, config=source_config)
     # AutoClass loading also verifies bundled Python modules and tokenizer assets.
     config = AutoConfig.from_pretrained(directory, trust_remote_code=True, local_files_only=True)
     processor = AutoProcessor.from_pretrained(
@@ -213,7 +223,7 @@ def validate_checkpoint(directory):
         for name in names:
             if name in shapes and shapes[name] != tuple(expected.get_parameter(name).shape):
                 raise ValueError(f"Wrong tensor shape for {name}: {shapes[name]}")
-    return metadata
+    return metadata, source_config, template, processor
 
 
 def convert(
@@ -282,6 +292,8 @@ def convert(
 
 
 def main():
+    from .gguf_export import GGUF_OUTTYPES, convert_gguf
+
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     validate = commands.add_parser("validate")
@@ -299,9 +311,68 @@ def main():
         type=Path,
         help="JSON text/vision loop layout; selects PiccoloLoop unless --model-type is given",
     )
+    gguf = commands.add_parser(
+        "convert-gguf",
+        allow_abbrev=False,
+        help="export a text-only GGUF using a local llama.cpp source checkout",
+        description=(
+            "Prepare a llama.cpp source checkout before exporting. BF16 uses the Python "
+            "converter from that checkout without compiling llama.cpp. Q8_0 and Q4_K_M "
+            "also require a compatible llama-quantize executable."
+        ),
+    )
+    gguf.add_argument(
+        "-i",
+        "--input",
+        type=Path,
+        required=True,
+        metavar="DIR",
+        help="standard Piccolo HF checkpoint directory",
+    )
+    gguf.add_argument(
+        "-o",
+        "--output",
+        type=Path,
+        required=True,
+        metavar="FILE",
+        help="path to a new .gguf file",
+    )
+    gguf.add_argument(
+        "-l",
+        "--llama-cpp-dir",
+        type=Path,
+        required=True,
+        metavar="DIR",
+        help="root of the source checkout containing conversion/qwen.py and gguf-py/",
+    )
+    gguf.add_argument(
+        "-t",
+        "--weight-type",
+        type=str.lower,
+        choices=GGUF_OUTTYPES,
+        default="bf16",
+        help="GGUF weight type (default: %(default)s)",
+    )
+    gguf.add_argument(
+        "-q",
+        "--llama-quantize-bin",
+        type=Path,
+        metavar="FILE",
+        help="quantizer executable for Q8_0 or Q4_K_M (defaults to build/bin/llama-quantize)",
+    )
     args = parser.parse_args()
     if args.command == "validate":
         print(json.dumps(validate_checkpoint(args.directory), indent=2))
+    elif args.command == "convert-gguf":
+        print(
+            convert_gguf(
+                args.input,
+                args.output,
+                llama_cpp=args.llama_cpp_dir,
+                outtype=args.weight_type,
+                llama_quantize=args.llama_quantize_bin,
+            )
+        )
     else:
         print(
             convert(
