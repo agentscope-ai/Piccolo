@@ -1,6 +1,6 @@
 # Piccolo: Fast Decisions for Agent Workflows
 
-Today, we are releasing **Piccolo**, a family of decision models for agent workflows, available in **4B, 9B, and 27B** sizes. Piccolo-27B-VL ranked first on Decision Index Vision Full with a score of 75.59.
+Today, we are releasing **Piccolo**, a family of decision models for agent workflows, available in **4B, 9B, and 27B** sizes. Piccolo-27B-VL ranked first on Decision Index Vision Full with a score of 76.77.
 
 From tool review and context filtering for agents to critical decisions in data-processing environments and sequential judgments in games, Piccolo understands the current state, compares candidates, and returns results and probabilities that programs can use directly. We present its capabilities and practical uses through interactive demonstrations, evaluation results, and local integration.
 
@@ -56,7 +56,7 @@ The Vision scores below belong to the VL releases. Text and application results 
 
 | Model | Vision Full | Vision Public | Vision Private | Text Full | Text Public | JevBench-231 | HarnessJevBench Hard | DataJevBench |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| **Piccolo-27B-VL** | **75.59** | **80.22** | **70.97** | — | — | — | — | — |
+| **Piccolo-27B-VL** | **76.77** | **81.17** | **72.37** | — | — | — | — | — |
 | Piccolo-9B-VL | 68.35 | 71.67 | 65.04 | — | — | — | — | — |
 | Piccolo-4B-VL | 67.46 | 71.42 | 63.49 | — | — | — | — | — |
 | Piccolo-27B | — | — | — | 68.40 | 68.08 | 92.21% | 84.41% | 82.60% |

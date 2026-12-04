@@ -4,7 +4,7 @@ Decision Index Vision scores belong to the VL checkpoints. Text scores and the t
 
 | Model | Vision Full | Vision Public | Vision Private | Text Full | Text Public | JevBench-231 | HarnessJevBench Hard | DataJevBench |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| **Piccolo-27B-VL** | **75.59** | **80.22** | **70.97** | — | — | — | — | — |
+| **Piccolo-27B-VL** | **76.77** | **81.17** | **72.37** | — | — | — | — | — |
 | Piccolo-9B-VL | 68.35 | 71.67 | 65.04 | — | — | — | — | — |
 | Piccolo-4B-VL | 67.46 | 71.42 | 63.49 | — | — | — | — | — |
 | Piccolo-27B | — | — | — | 68.40 | 68.08 | 92.21% | 84.41% | 82.60% |
