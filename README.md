@@ -16,7 +16,8 @@ Piccolo is a family of **4B, 9B and 27B decision models**. Given a state, a ques
 
 - **October 30, 2026** — [Piccolo v1.0.0](https://github.com/agentscope-ai/Piccolo/tree/v1.0.0) released the 4B, 9B and 27B decision models.
 - **November 8, 2026** — We released Piccolo-VL checkpoints in [4B](https://huggingface.co/agentscope-ai/Piccolo-4B-VL), [9B](https://huggingface.co/agentscope-ai/Piccolo-9B-VL) and [27B](https://huggingface.co/agentscope-ai/Piccolo-27B-VL) sizes.
-- **November 12, 2026** — **Piccolo-27B-VL ranked first on Decision Index Vision Full (75.59)**. Piccolo-9B-VL and Piccolo-4B-VL scored 68.35 and 67.46. [Leaderboard](https://huggingface.co/spaces/multimodalart/jev-decision-index)
+- **November 12, 2026** — **Piccolo-27B-VL ranked first on Decision Index Vision Full (75.59)**. Piccolo-9B-VL and Piccolo-4B-VL scored 68.35 and 67.46. [Leaderboard snapshot](https://huggingface.co/spaces/multimodalart/jev-decision-index/blob/44be00f395c5af148320e9781945fe6ef4351283/data/vision.json)
+- **December 4, 2026** — **Piccolo-27B-VL ranks first on Decision Index Vision Full (76.77)**, up 1.18 points from the previous checkpoint. [Official Vision leaderboard](https://huggingface.co/datasets/multimodalart/decision-index-vision-leaderboard)
 
 ## Models
 
@@ -127,7 +128,7 @@ See [Inference](https://github.com/agentscope-ai/Piccolo/tree/main/inference).
 
 | Model | Vision Full | Vision Public | Vision Private | Text Full | Text Public | JevBench-231 | HarnessJevBench Hard | DataJevBench |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| **Piccolo-27B-VL** | **75.59** | **80.22** | **70.97** | — | — | — | — | — |
+| **Piccolo-27B-VL** | **76.77** | **81.17** | **72.37** | — | — | — | — | — |
 | Piccolo-9B-VL | 68.35 | 71.67 | 65.04 | — | — | — | — | — |
 | Piccolo-4B-VL | 67.46 | 71.42 | 63.49 | — | — | — | — | — |
 | Piccolo-27B | — | — | — | 68.40 | 68.08 | 92.21% | 84.41% | 82.60% |
