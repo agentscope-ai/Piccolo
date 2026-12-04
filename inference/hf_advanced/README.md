@@ -71,6 +71,30 @@ Resume with the same checkpoint and precision. Per-task predictions and other
 native artifacts stay in the run directory. Incomplete runs or invalid answers
 produce a nonzero exit status and leave the available results in place.
 
+### EvalSafe O*NET
+
+From `inference/hf_advanced`, pass a local Piccolo HF checkpoint to run all 7,500
+[EvalSafe O*NET](https://huggingface.co/datasets/typesafeAI/evalsafe-onet) questions
+on the first visible CUDA GPU.
+
+```bash
+CUDA_VISIBLE_DEVICES=0 ./benchmarks/eval_evalsafe_onet.sh /path/to/checkpoint
+```
+
+The script installs the `evalsafe` extra and downloads the pinned dataset revision
+to `.cache/evalsafe-onet/` on first use. Set `EVALSAFE_DATA` to an existing download
+of that revision, or `PRECISION=nvfp4` or `PRECISION=nvfp4-sim` as above.
+
+Predictions are compared with the dataset's consensus targets using the dataset's
+metrics. The run directory contains `predictions.jsonl` and `scores.json`. To
+resume, pass the previous run directory as the second argument with the same
+checkpoint and precision; failed questions are retried. To rescore an existing
+run, use:
+
+```bash
+.venv/bin/python benchmarks/piccolo_evalsafe_onet.py score /path/to/evalsafe-onet /path/to/run
+```
+
 ### Decision Index Text
 
 From `inference/hf_advanced`, pass a local Piccolo HF checkpoint using the

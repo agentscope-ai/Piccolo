@@ -21,6 +21,7 @@ dependencies = [
 
 [project.optional-dependencies]
 nvfp4 = ["kernels>=0.17.0,<0.18.0"]
+evalsafe = ["pyarrow==26.0.1"]
 
 [project.scripts]
 piccolo-infer = "demo_ocr:main"
