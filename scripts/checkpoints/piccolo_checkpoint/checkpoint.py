@@ -110,7 +110,6 @@ def write_hf_inference_assets(
         causal = PiccoloTextConfig(**config["text_config"]).is_causal if source_is_piccolo else False
     else:
         causal = attention_mode == "causal"
-    config["text_config"].pop("v43_attention_mode", None)
     config["text_config"]["is_causal"] = causal
     config.update(
         model_type=model_type,

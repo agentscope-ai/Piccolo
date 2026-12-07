@@ -68,14 +68,11 @@ def test_config_roundtrip_and_masks(tmp_path, causal):
     assert full[0, 0, 2, 0] == 0
 
 
-def test_defaults_aliases_and_invalid_configs():
+def test_defaults_and_invalid_configs():
     assert PiccoloTextConfig().is_causal is False
-    assert PiccoloTextConfig(v43_attention_mode='causal').is_causal is True
-    assert 'v43_attention_mode' not in PiccoloTextConfig(v43_attention_mode='causal').to_dict()
-    for args in [dict(is_causal='false'), dict(is_causal=1), dict(v43_attention_mode='other'),
-                 dict(is_causal=False, v43_attention_mode='causal')]:
+    for value in ('false', 1):
         with pytest.raises(ValueError):
-            PiccoloTextConfig(**args)
+            PiccoloTextConfig(is_causal=value)
 
 
 @pytest.mark.parametrize('source_type,source_flag,requested,expected', [

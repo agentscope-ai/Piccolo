@@ -62,9 +62,7 @@ Defaults and migration:
 - Converting original Qwen weights without the option stays bidirectional.
   Reconverting Piccolo weights keeps their existing mode, and an explicit
   `--attention-mode` overrides it.
-- Configs without the field are read as bidirectional. The legacy
-  `v43_attention_mode` field is still accepted as input and conflicting values
-  raise an error; new exports keep only `is_causal`.
+- Configs without `text_config.is_causal` default to bidirectional attention.
 - Re-export existing checkpoints to use this option. The mode is applied when the
   model is built from the Python sources bundled in the checkpoint, so editing
   `config.json` of an older export changes nothing.
