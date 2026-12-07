@@ -39,9 +39,10 @@ python scripts/checkpoints/checkpoint.py convert /models/Qwen35-source /models/P
   --image-min-pixels 65536 --image-max-pixels 1638400 --max-length 32768
 ```
 
-### 因果注意力（HF）
+### Causal Attention (HF)
 
-新增导出参数 `--attention-mode causal`，用于让语言模型的全注意力层只读取当前位置及之前的内容：
+The new export option `--attention-mode causal` makes the language model's
+full-attention layers attend only to the current position and earlier ones:
 
 ```bash
 python scripts/checkpoints/checkpoint.py convert /models/source /models/Piccolo-causal \
@@ -50,14 +51,20 @@ python scripts/checkpoints/checkpoint.py convert /models/source /models/Piccolo-
   --image-min-pixels 65536 --image-max-pixels 1638400 --max-length 262144
 ```
 
-导出结果在 `config.json` 中保存 `"text_config": {"is_causal": true, ...}`。
-`false` 表示题面双向注意力。GDN 线性注意力始终保持因果计算，视觉模块不受此开关影响。
-该开关适用于 Piccolo 和 PiccoloLoop，循环次数仍由 `loop_config` 单独控制。
+The export stores `"text_config": {"is_causal": true, ...}` in `config.json`.
+`false` means bidirectional attention over the whole prompt. GDN linear attention
+is always causal, and the vision module is not affected by this option.
+The option applies to both Piccolo and PiccoloLoop; the number of loops is still
+controlled separately by `loop_config`.
 
-不传参数时，转换原始 Qwen 权重仍默认使用双向注意力；重新转换 Piccolo 权重则保留其配置。
-历史配置缺少此字段时按双向处理。旧的 `v43_attention_mode` 可作为输入兼容字段；
-新导出只保留 `is_causal`，冲突配置会报错，显式 CLI 参数可以覆盖原模式。
-必须在加载模型前设置，不能在已实例化模型上仅修改 config 后期待注意力实现自动切换。
+Without the option, converting original Qwen weights still defaults to
+bidirectional attention, while reconverting Piccolo weights keeps their existing
+setting. Older configs without this field are treated as bidirectional. The legacy
+`v43_attention_mode` field is still accepted as input; new exports keep only
+`is_causal`. Conflicting settings raise an error, and an explicit CLI option
+overrides the existing mode.
+The mode must be set before the model is loaded. Changing the config on an
+already instantiated model does not switch the attention implementation.
 
 ```python
 from transformers import AutoConfig, AutoModel, AutoProcessor
@@ -80,10 +87,14 @@ with torch.inference_mode():
         print(item.question_id, item.option_keys, probabilities)
 ```
 
-这仍是完整题面的一次分类前向，不开启生成、thinking 或 KV cache。
-已有旧导出需要重新导出 Python 实现；只在旧代码的 config 中加字段并不会自动支持因果注意力。
-本节验证范围是 HF 实现；其他运行后端也必须实际尊重此字段，不能仅凭 config 推断已生效。
-特别是当前仓库的 SGLang adapter 仍固定双向，不能直接用它验证此 HF 因果配置。
+This is still a single classification forward pass over the full prompt, with no
+generation, thinking, or KV cache.
+Existing exports must be re-exported to get the updated Python implementation.
+Adding the field to the config of an old export does not enable causal attention.
+This section covers only the HF implementation. Other runtime backends must
+actually respect this field; do not assume it takes effect just because it is in
+the config. In particular, the SGLang adapter in this repository is still fixed to
+bidirectional attention, so it cannot be used to check this HF causal setting.
 
 ### PiccoloLoop
 
