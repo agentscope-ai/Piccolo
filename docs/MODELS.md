@@ -28,7 +28,7 @@ Thresholds are catalog policy, not measured peak-memory guarantees. The managed 
 
 For downloaded Safetensors checkpoints, follow the model card and see the [Transformers examples](../README.md#transformers) for text and image requests. For HTTP serving, see the [SGLang guide](../inference/sglang/README.md).
 
-Inference for the published revisions above requires bidirectional prompt attention in full-attention layers, unchanged linear attention, the exact `flex_twice` layout and candidate-token probability readout. It generates no answer tokens. Stock causal chat completion is not equivalent. For historical checkpoints, use the inference code commit specified in their model cards. The current reference Transformers and SGLang paths require [normalized Piccolo or PiccoloLoop checkpoints](../inference/README.md#checkpoint-requirements).
+Inference for the published revisions above requires bidirectional prompt attention in full-attention layers, unchanged linear attention, the exact `flex_twice` layout and candidate-token probability readout. It generates no answer tokens. Stock causal chat completion is not equivalent. Causal full attention is an export-time option for custom checkpoints and is not used by the published revisions. For historical checkpoints, use the inference code commit specified in their model cards. The current reference Transformers and SGLang paths require [normalized Piccolo or PiccoloLoop checkpoints](../inference/README.md#checkpoint-requirements).
 
 ## Evaluation
 

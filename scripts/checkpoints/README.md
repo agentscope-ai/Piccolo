@@ -39,6 +39,62 @@ python scripts/checkpoints/checkpoint.py convert /models/Qwen35-source /models/P
   --image-min-pixels 65536 --image-max-pixels 1638400 --max-length 32768
 ```
 
+### Causal Attention (HF)
+
+The export option `--attention-mode causal` makes the language model's
+full-attention layers attend only to the current position and earlier ones:
+
+```bash
+python scripts/checkpoints/checkpoint.py convert /models/source /models/Piccolo-causal \
+  --attention-mode causal \
+  --template scripts/checkpoints/piccolo_checkpoint/piccolo_qwen35.jinja \
+  --image-min-pixels 65536 --image-max-pixels 1638400 --max-length 262144
+```
+
+The export stores `"text_config": {"is_causal": true, ...}` in `config.json`;
+`false` means bidirectional attention over the whole prompt. GDN linear attention
+is always causal and the vision module is unaffected. The option applies to both
+Piccolo and PiccoloLoop; the number of loops is still controlled separately by
+`loop_config`.
+
+Defaults and migration:
+
+- Converting original Qwen weights without the option stays bidirectional.
+  Reconverting Piccolo weights keeps their existing mode, and an explicit
+  `--attention-mode` overrides it.
+- Configs without `text_config.is_causal` default to bidirectional attention.
+- Re-export existing checkpoints to use this option. The mode is applied when the
+  model is built from the Python sources bundled in the checkpoint, so editing
+  `config.json` of an older export changes nothing.
+- Only the Transformers path reads the field. The SGLang adapter in this
+  repository is fixed to bidirectional attention and ignores it, so it cannot
+  serve or verify a causal export.
+
+Load a causal export like any other Piccolo checkpoint; it remains a single
+classification forward pass over the full prompt, without generation, thinking or
+KV cache:
+
+```python
+from transformers import AutoConfig, AutoModel, AutoProcessor
+import torch
+
+path = "/models/Piccolo-causal"
+config = AutoConfig.from_pretrained(path, trust_remote_code=True)
+assert config.text_config.is_causal is True
+processor = AutoProcessor.from_pretrained(path, trust_remote_code=True)
+model = AutoModel.from_pretrained(
+    path, config=config, trust_remote_code=True,
+    dtype=torch.bfloat16, attn_implementation="sdpa",
+).eval().to("cuda:0")
+payload = {"state": "The sky is blue.", "questions": {
+    "q": {"type": "noul", "instructions": "Is the sky blue?"}
+}}
+with torch.inference_mode():
+    for item in processor.encode_request(payload):
+        probabilities = model(**item.inputs.to("cuda:0")).probabilities
+        print(item.question_id, item.option_keys, probabilities)
+```
+
 ### PiccoloLoop
 
 Follow the [loop configuration](#loop-configuration) format and save the value of
@@ -118,8 +174,8 @@ export once as above and reuse it with the quantizer:
 
 The source must be a standard `piccolo_qwen3_5` HF checkpoint and the output
 must be a new file outside the checkpoint directory. The exporter uses the
-Qwen3.5 tensor layout, excludes vision and MTP weights, and records bidirectional
-full attention with the source's recurrent layer layout. The output keeps the
+Qwen3.5 tensor layout, excludes vision and MTP weights, and records the source's
+full-attention mode and recurrent layer layout. The output keeps the
 language model head and tokenizer. PiccoloLoop requires a runtime that executes
 its configured loops and is outside this export path.
 

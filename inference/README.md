@@ -94,7 +94,7 @@ these scores into structured answers and returns the probability of true for `no
 
 ## Execution semantics
 
-- Full-attention layers are bidirectional; GDN layers retain causal scans.
+- Full-attention layers are bidirectional; GDN layers retain causal scans. Checkpoints exported with `text_config.is_causal: true` use causal full attention on the Transformers path only.
 - Each call processes an independent complete prompt, without incremental generation, prefix reuse or silent truncation.
 - Models return candidate scores and probabilities without generating answer tokens.
 - PiccoloLoop shares physical layer weights across passes. Each GDN pass starts with an empty scan state while hidden states continue from the preceding pass.

@@ -26,6 +26,9 @@ def _write_gguf(source, output, config, template, processor):
     import torch
     from conversion.qwen import Qwen3_5TextModel
     from transformers import Qwen3_5Config
+    from .piccolo_configuration import PiccoloTextConfig
+
+    causal = PiccoloTextConfig(**config["text_config"]).is_causal
 
     # Select the Qwen3.5 tensor layout without rewriting the HF checkpoint.
     config["architectures"] = ["Qwen3_5ForConditionalGeneration"]
@@ -35,7 +38,8 @@ def _write_gguf(source, output, config, template, processor):
     config["text_config"]["model_type"] = "qwen3_5_text"
     config = Qwen3_5Config.from_dict(config).to_dict()
     text_config = config["text_config"]
-    text_config["is_causal"] = False
+    # Preserve the source checkpoint's declared full-attention mode.
+    text_config["is_causal"] = causal
 
     package = type(processor).__module__.rpartition(".")[0]
     labels = list(import_module(".common_inputs", package).DEFAULT_CHOICE_LABELS)

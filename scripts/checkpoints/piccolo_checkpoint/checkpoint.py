@@ -73,6 +73,10 @@ def read_hf_inference_assets(directory, *, config=None):
         "processor_options": {} if limit is None else {"max_length": limit},
         "image_size": {"shortest_edge": low, "longest_edge": high},
     }
+    from .piccolo_configuration import PiccoloTextConfig
+
+    text_config = PiccoloTextConfig(**config["text_config"])
+    metadata["attention_mode"] = "causal" if text_config.is_causal else "bidirectional"
     if loop_config is not None:
         metadata["loop_config"] = loop_config
     return metadata, template
@@ -86,6 +90,7 @@ def write_hf_inference_assets(
     max_length=None,
     model_type="piccolo_qwen3_5",
     loop_config=None,
+    attention_mode=None,
 ):
     if model_type not in MODEL_TYPES:
         raise ValueError("Only Piccolo exports are supported")
@@ -94,6 +99,18 @@ def write_hf_inference_assets(
     config = json.loads((directory / "config.json").read_text())
     if config.get("model_type") not in {"qwen3_5", *MODEL_TYPES}:
         raise ValueError("Expected Qwen3.5 VL weights")
+    from .piccolo_configuration import PiccoloTextConfig
+
+    if attention_mode is not None and attention_mode not in ("causal", "bidirectional"):
+        raise ValueError("attention_mode must be causal or bidirectional")
+    if attention_mode is None:
+        # A raw Qwen checkpoint is causal by default; converting it to Piccolo
+        # must retain the historical bidirectional default unless requested.
+        source_is_piccolo = config["model_type"] in MODEL_TYPES
+        causal = PiccoloTextConfig(**config["text_config"]).is_causal if source_is_piccolo else False
+    else:
+        causal = attention_mode == "causal"
+    config["text_config"]["is_causal"] = causal
     config.update(
         model_type=model_type,
         architectures=[name + "Model"],
@@ -159,7 +176,8 @@ def write_hf_inference_assets(
     readme.write_text(
         "---\nlibrary_name: transformers\ntags:\n- custom_code\n- piccolo\n---\n\n"
         "# Piccolo checkpoint\n\n"
-        "Full attention is bidirectional; GDN remains causal. Complete prompts only, "
+        f"Full attention is {'causal' if causal else 'bidirectional'}; GDN remains causal. "
+        "Set text_config.is_causal before loading the model. Complete prompts only, "
         "without incremental generation or KV caching. Load with AutoProcessor and "
         "AutoModel using trust_remote_code=True. Iterate processor.encode_request(payload) "
         "and pass each item's inputs to the model. Probabilities follow item.option_keys.\n"
@@ -227,7 +245,8 @@ def _validate_checkpoint(directory, *, expected_model_type=None):
 
 
 def convert(
-    source, output, *, template, image_size, max_length=None, model_type=None, loop_config=None
+    source, output, *, template, image_size, max_length=None, model_type=None, loop_config=None,
+    attention_mode=None,
 ):
     source, output = Path(source).resolve(), Path(output).resolve()
     if not source.is_dir() or output == source or source in output.parents:
@@ -283,6 +302,7 @@ def convert(
             max_length=max_length,
             model_type=model_type,
             loop_config=loop_config,
+            attention_mode=attention_mode,
         )
         validate_checkpoint(output)
     except Exception:
@@ -306,6 +326,10 @@ def main():
     migrate.add_argument("--image-max-pixels", type=int, required=True)
     migrate.add_argument("--max-length", type=int)
     migrate.add_argument("--model-type", choices=tuple(MODEL_TYPES))
+    migrate.add_argument(
+        "--attention-mode", choices=("bidirectional", "causal"),
+        help="Full-attention mode; default: preserve Piccolo mode, otherwise bidirectional",
+    )
     migrate.add_argument(
         "--loop-config",
         type=Path,
@@ -385,6 +409,7 @@ def main():
                 },
                 max_length=args.max_length,
                 model_type=args.model_type,
+                attention_mode=args.attention_mode,
                 loop_config=(
                     json.loads(args.loop_config.read_text())
                     if args.loop_config is not None
