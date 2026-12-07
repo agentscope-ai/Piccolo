@@ -39,6 +39,52 @@ python scripts/checkpoints/checkpoint.py convert /models/Qwen35-source /models/P
   --image-min-pixels 65536 --image-max-pixels 1638400 --max-length 32768
 ```
 
+### 因果注意力（HF）
+
+新增导出参数 `--attention-mode causal`，用于让语言模型的全注意力层只读取当前位置及之前的内容：
+
+```bash
+python scripts/checkpoints/checkpoint.py convert /models/source /models/Piccolo-causal \
+  --attention-mode causal \
+  --template scripts/checkpoints/piccolo_checkpoint/piccolo_qwen35.jinja \
+  --image-min-pixels 65536 --image-max-pixels 1638400 --max-length 262144
+```
+
+导出结果在 `config.json` 中保存 `"text_config": {"is_causal": true, ...}`。
+`false` 表示题面双向注意力。GDN 线性注意力始终保持因果计算，视觉模块不受此开关影响。
+该开关适用于 Piccolo 和 PiccoloLoop，循环次数仍由 `loop_config` 单独控制。
+
+不传参数时，转换原始 Qwen 权重仍默认使用双向注意力；重新转换 Piccolo 权重则保留其配置。
+历史配置缺少此字段时按双向处理。旧的 `v43_attention_mode` 可作为输入兼容字段；
+新导出只保留 `is_causal`，冲突配置会报错，显式 CLI 参数可以覆盖原模式。
+必须在加载模型前设置，不能在已实例化模型上仅修改 config 后期待注意力实现自动切换。
+
+```python
+from transformers import AutoConfig, AutoModel, AutoProcessor
+import torch
+
+path = "/models/Piccolo-causal"
+config = AutoConfig.from_pretrained(path, trust_remote_code=True)
+assert config.text_config.is_causal is True
+processor = AutoProcessor.from_pretrained(path, trust_remote_code=True)
+model = AutoModel.from_pretrained(
+    path, config=config, trust_remote_code=True,
+    dtype=torch.bfloat16, attn_implementation="sdpa",
+).eval().to("cuda:0")
+payload = {"state": "The sky is blue.", "questions": {
+    "q": {"type": "noul", "instructions": "Is the sky blue?"}
+}}
+with torch.inference_mode():
+    for item in processor.encode_request(payload):
+        probabilities = model(**item.inputs.to("cuda:0")).probabilities
+        print(item.question_id, item.option_keys, probabilities)
+```
+
+这仍是完整题面的一次分类前向，不开启生成、thinking 或 KV cache。
+已有旧导出需要重新导出 Python 实现；只在旧代码的 config 中加字段并不会自动支持因果注意力。
+本节验证范围是 HF 实现；其他运行后端也必须实际尊重此字段，不能仅凭 config 推断已生效。
+特别是当前仓库的 SGLang adapter 仍固定双向，不能直接用它验证此 HF 因果配置。
+
 ### PiccoloLoop
 
 Follow the [loop configuration](#loop-configuration) format and save the value of
@@ -118,8 +164,8 @@ export once as above and reuse it with the quantizer:
 
 The source must be a standard `piccolo_qwen3_5` HF checkpoint and the output
 must be a new file outside the checkpoint directory. The exporter uses the
-Qwen3.5 tensor layout, excludes vision and MTP weights, and records bidirectional
-full attention with the source's recurrent layer layout. The output keeps the
+Qwen3.5 tensor layout, excludes vision and MTP weights, and records the source's
+full-attention mode and recurrent layer layout. The output keeps the
 language model head and tokenizer. PiccoloLoop requires a runtime that executes
 its configured loops and is outside this export path.
 

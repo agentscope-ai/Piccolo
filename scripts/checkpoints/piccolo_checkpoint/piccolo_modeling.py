@@ -1,10 +1,10 @@
-"""Native HF Piccolo: bidirectional full layers, causal GDN, no decoding cache."""
+"""Native HF Piccolo: configurable full attention, causal GDN, no decoding cache."""
 
 from dataclasses import dataclass
 
 import torch
 from transformers import AutoModel
-from transformers.masking_utils import create_recurrent_attention_mask
+from transformers.masking_utils import create_causal_mask, create_recurrent_attention_mask
 from transformers.models.qwen3_5.modeling_qwen3_5 import (
     Qwen3_5ForConditionalGeneration,
     Qwen3_5TextModel,
@@ -28,7 +28,7 @@ class PiccoloTextModel(Qwen3_5TextModel):
         super().__init__(config)
         for layer in self.layers:
             if layer.block_type == "full_attention":
-                layer.self_attn.is_causal = False
+                layer.self_attn.is_causal = config.is_causal
 
     def _prepare_attention_masks(self, embeds, attention_mask, position_ids):
         if isinstance(attention_mask, dict):
@@ -36,18 +36,29 @@ class PiccoloTextModel(Qwen3_5TextModel):
         batch, length = embeds.shape[:2]
         if attention_mask is not None and attention_mask.shape != (batch, length):
             raise ValueError("Piccolo attention_mask must be a 2D padding mask")
-        # An explicit noncausal mask is required even if a backend infers its
-        # default causality from the inherited Qwen architecture.
-        full = torch.zeros((batch, 1, 1, length), dtype=embeds.dtype, device=embeds.device)
-        if attention_mask is not None:
-            full = full.masked_fill(
-                ~attention_mask[:, None, None, :].bool(), torch.finfo(embeds.dtype).min
-            )
         text_positions = (
             position_ids[0]
             if position_ids is not None and position_ids.ndim == 3 and position_ids.shape[0] == 4
             else None
         )
+        if self.config.is_causal:
+            # Use the native implementation for padding and backend-specific
+            # causal-mask handling. GDN remains causal in either mode.
+            full = create_causal_mask(
+                config=self.config,
+                inputs_embeds=embeds,
+                attention_mask=attention_mask,
+                past_key_values=None,
+                position_ids=text_positions,
+            )
+        else:
+            # Explicitly disable causality, including backends whose default
+            # comes from the inherited Qwen architecture.
+            full = torch.zeros((batch, 1, 1, length), dtype=embeds.dtype, device=embeds.device)
+            if attention_mask is not None:
+                full = full.masked_fill(
+                    ~attention_mask[:, None, None, :].bool(), torch.finfo(embeds.dtype).min
+                )
         recurrent = create_recurrent_attention_mask(
             config=self.config,
             inputs_embeds=embeds,
