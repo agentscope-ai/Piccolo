@@ -41,7 +41,7 @@ python scripts/checkpoints/checkpoint.py convert /models/Qwen35-source /models/P
 
 ### Causal Attention (HF)
 
-The new export option `--attention-mode causal` makes the language model's
+The export option `--attention-mode causal` makes the language model's
 full-attention layers attend only to the current position and earlier ones:
 
 ```bash
@@ -51,20 +51,30 @@ python scripts/checkpoints/checkpoint.py convert /models/source /models/Piccolo-
   --image-min-pixels 65536 --image-max-pixels 1638400 --max-length 262144
 ```
 
-The export stores `"text_config": {"is_causal": true, ...}` in `config.json`.
+The export stores `"text_config": {"is_causal": true, ...}` in `config.json`;
 `false` means bidirectional attention over the whole prompt. GDN linear attention
-is always causal, and the vision module is not affected by this option.
-The option applies to both Piccolo and PiccoloLoop; the number of loops is still
-controlled separately by `loop_config`.
+is always causal and the vision module is unaffected. The option applies to both
+Piccolo and PiccoloLoop; the number of loops is still controlled separately by
+`loop_config`.
 
-Without the option, converting original Qwen weights still defaults to
-bidirectional attention, while reconverting Piccolo weights keeps their existing
-setting. Older configs without this field are treated as bidirectional. The legacy
-`v43_attention_mode` field is still accepted as input; new exports keep only
-`is_causal`. Conflicting settings raise an error, and an explicit CLI option
-overrides the existing mode.
-The mode must be set before the model is loaded. Changing the config on an
-already instantiated model does not switch the attention implementation.
+Defaults and migration:
+
+- Converting original Qwen weights without the option stays bidirectional.
+  Reconverting Piccolo weights keeps their existing mode, and an explicit
+  `--attention-mode` overrides it.
+- Configs without the field are read as bidirectional. The legacy
+  `v43_attention_mode` field is still accepted as input and conflicting values
+  raise an error; new exports keep only `is_causal`.
+- Re-export existing checkpoints to use this option. The mode is applied when the
+  model is built from the Python sources bundled in the checkpoint, so editing
+  `config.json` of an older export changes nothing.
+- Only the Transformers path reads the field. The SGLang adapter in this
+  repository is fixed to bidirectional attention and ignores it, so it cannot
+  serve or verify a causal export.
+
+Load a causal export like any other Piccolo checkpoint; it remains a single
+classification forward pass over the full prompt, without generation, thinking or
+KV cache:
 
 ```python
 from transformers import AutoConfig, AutoModel, AutoProcessor
@@ -86,15 +96,6 @@ with torch.inference_mode():
         probabilities = model(**item.inputs.to("cuda:0")).probabilities
         print(item.question_id, item.option_keys, probabilities)
 ```
-
-This is still a single classification forward pass over the full prompt, with no
-generation, thinking, or KV cache.
-Existing exports must be re-exported to get the updated Python implementation.
-Adding the field to the config of an old export does not enable causal attention.
-This section covers only the HF implementation. Other runtime backends must
-actually respect this field; do not assume it takes effect just because it is in
-the config. In particular, the SGLang adapter in this repository is still fixed to
-bidirectional attention, so it cannot be used to check this HF causal setting.
 
 ### PiccoloLoop
 
