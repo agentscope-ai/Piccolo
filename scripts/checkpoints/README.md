@@ -95,6 +95,73 @@ with torch.inference_mode():
         print(item.question_id, item.option_keys, probabilities)
 ```
 
+### Multiple choice questions (HF)
+
+With `processor` and `model` loaded as above, put independent questions in one
+request. `encode_request` shares image preprocessing across questions. Each
+forward pass returns one distribution in `item.option_keys` order.
+
+```python
+payload = {
+    "state": "The Settings window has a blue Save button.",
+    "questions": {
+        "color": {
+            "type": "choice",
+            "instructions": "What color is the button?",
+            "criteria": {"a": "Blue", "b": "Red", "c": "Green"},
+        },
+        "action": {
+            "type": "choice",
+            "instructions": "What does the button do?",
+            "criteria": {"save": "Save changes", "cancel": "Discard changes"},
+        },
+    },
+}
+with torch.inference_mode():
+    for item in processor.encode_request(payload):
+        probs = model(**item.inputs.to(model.device)).probabilities[0]
+        print(item.question_id, item.option_keys[probs.argmax().item()])
+        print(dict(zip(item.option_keys, probs.tolist())))
+```
+
+### Adaptive grid localization (HF, VL checkpoints)
+
+Use a Piccolo or PiccoloLoop VL checkpoint exported with `piccolo_grounding.py`.
+Older exports need to be re-exported to include the new processor method.
+Pass a PIL screenshot and an instruction. Optional `prior_actions` and `history`
+accept JSON-serializable context.
+
+```python
+from PIL import Image
+
+with Image.open("screenshot.png") as image:
+    grid = processor.adaptive_grid(image, "Click the Settings button")
+
+with torch.inference_mode():
+    while not grid.done:
+        item = grid.encode()
+        output = model(**item.inputs.to(model.device))
+        grid.step(output.probabilities)
+
+print(grid.result)
+```
+
+Each round presents the original screenshot and a numbered 3×3 crop with a
+cyan cross at its center. The highest-probability option selects a cell to zoom
+into, accepts the center, or reports a missing or ambiguous target. Ties use
+the first option in question order. The search returns a point without acting
+on the screen.
+
+- `status` is `found`, `not_found` or `ambiguous`.
+- `point` is normalized `[x, y]` from the top left. `point_px` gives the same
+  center in original pixels rounded down. Both are `None` unless `found`.
+- `stop_reason` distinguishes `click_center` from `pixel_resolution` (both crop
+  dimensions at most one pixel) and `max_rounds` (eight decisions). Both limits
+  return `found` at the final crop center even without an explicit center click.
+  For missing or ambiguous targets the reason equals the status.
+- `path` records each `choice`, its preceding `region_before` in original
+  `[left, top, right, bottom]` pixels and the normalized `center` at that step.
+
 ### PiccoloLoop
 
 Follow the [loop configuration](#loop-configuration) format and save the value of
