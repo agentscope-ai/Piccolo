@@ -67,8 +67,10 @@ class AdaptiveGrid:
 
     def __init__(self, processor, image, instruction, *, prior_actions=None, history=None):
         self._processor = processor
-        self._image = image.convert("RGB")
-        self._original = _png_asset(self._image)
+        self._image = image.copy()
+        self._image.format = image.format  # Pillow drops the format on copy, but normalize_image uses it.
+        self._rgb = self._image if image.mode == "RGB" else self._image.convert("RGB")
+        self._original = _png_asset(self._rgb)
         self._region = [0.0, 0.0, float(image.width), float(image.height)]
         context = {"instruction": instruction, "prior_actions": prior_actions or []}
         if history is not None:
@@ -100,7 +102,7 @@ class AdaptiveGrid:
             f"Locate a clickable point for the requested target. {self._context}\n"
             f"{_PROMPT}\n{json.dumps(progress)}"
         )
-        crop = _grid_image(self._image, self._region)
+        crop = _grid_image(self._rgb, self._region)
         # Keep asset IDs out of the prompt so mentions of Image2 in the task cannot reorder them.
         original_id, crop_id = "__piccolo_grid_original__", "__piccolo_grid_crop__"
         payload = {
