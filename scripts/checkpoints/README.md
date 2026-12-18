@@ -95,11 +95,12 @@ with torch.inference_mode():
         print(item.question_id, item.option_keys, probabilities)
 ```
 
-### Multiple choice questions (HF)
+### Scoring several questions in one request (HF)
 
-With `processor` and `model` loaded as above, put independent questions in one
-request. `encode_request` shares image preprocessing across questions. Each
-forward pass returns one distribution in `item.option_keys` order.
+
+Reuse the HF `processor` and `model` loaded above. `encode_request` preprocesses
+any images once and returns one item per question. Run the model once per item
+and pair the probabilities with `item.option_keys` in order.
 
 ```python
 payload = {
@@ -120,16 +121,17 @@ payload = {
 with torch.inference_mode():
     for item in processor.encode_request(payload):
         probs = model(**item.inputs.to(model.device)).probabilities[0]
-        print(item.question_id, item.option_keys[probs.argmax().item()])
-        print(dict(zip(item.option_keys, probs.tolist())))
+        print(item.question_id, dict(zip(item.option_keys, probs.tolist())))
 ```
 
 ### Adaptive grid localization (HF, VL checkpoints)
 
-Use a Piccolo or PiccoloLoop VL checkpoint exported with `piccolo_grounding.py`.
-Older exports need to be re-exported to include the new processor method.
-Pass a PIL screenshot and an instruction. Optional `prior_actions` and `history`
-accept JSON-serializable context.
+In Computer Use, Piccolo can find a click point in a screenshot.
+
+Replace `screenshot.png` with your screenshot path and describe the target.
+Each round shows the model the full screenshot and a numbered 3×3 grid over
+the current crop. The model can zoom into a cell, accept the cyan cross at
+the center, or report a missing or ambiguous target. No click is performed.
 
 ```python
 from PIL import Image
@@ -146,21 +148,19 @@ with torch.inference_mode():
 print(grid.result)
 ```
 
-Each round presents the original screenshot and a numbered 3×3 crop with a
-cyan cross at its center. The highest-probability option selects a cell to zoom
-into, accepts the center, or reports a missing or ambiguous target. Ties use
-the first option in question order. The search returns a point without acting
-on the screen.
+**Check `stop_reason` before using a `found` result.** Only `click_center`
+means the model accepted the center. The search also returns `found` at the
+final crop center after eight decisions (`max_rounds`) or when both dimensions
+are at most one pixel (`pixel_resolution`).
 
-- `status` is `found`, `not_found` or `ambiguous`.
-- `point` is normalized `[x, y]` from the top left. `point_px` gives the same
-  center in original pixels rounded down. Both are `None` unless `found`.
-- `stop_reason` distinguishes `click_center` from `pixel_resolution` (both crop
-  dimensions at most one pixel) and `max_rounds` (eight decisions). Both limits
-  return `found` at the final crop center even without an explicit center click.
-  For missing or ambiguous targets the reason equals the status.
-- `path` records each `choice`, its preceding `region_before` in original
-  `[left, top, right, bottom]` pixels and the normalized `center` at that step.
+- `point` gives normalized `[x, y]` coordinates from the top left. `point_px`
+  gives original screenshot coordinates rounded down. Both are `None` for
+  `not_found` and `ambiguous`.
+- `path` records each choice, the crop bounds in original pixels
+  `[left, top, right, bottom]` and the normalized center before that choice.
+
+To include previous actions or other context, pass JSON-serializable
+`prior_actions` and `history` to `processor.adaptive_grid`.
 
 ### PiccoloLoop
 

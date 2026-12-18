@@ -8,6 +8,8 @@ from math import ceil, floor
 from PIL import Image, ImageDraw, ImageFont
 
 
+# The processor assigns scores in insertion order. step() uses the same order
+# to map the winning index back to a grid cell or a terminal decision.
 _CRITERIA = {
     **{f"cell_{i}": f"Zoom into cell {i} in the numbered3x3 current crop" for i in range(1, 10)},
     "CLICK_CENTER": "The marked center point already lies inside the requested target; click it now.",
@@ -39,9 +41,12 @@ def _png_asset(image):
 
 
 def _grid_image(image, region):
-    # Round only the rendered crop. Search coordinates stay in original pixels.
+    """Render a numbered crop with a cross marking the proposed click point."""
+    # Round outward to include edge pixels. Keep the fractional search bounds
+    # separate so repeated zooms do not accumulate rounding errors.
     left, top, right, bottom = region
     crop = image.crop((floor(left), floor(top), ceil(right), ceil(bottom)))
+    # Scale even small crops up so the fixed-size labels remain readable.
     scale = 1280 / max(crop.size)
     width, height = (max(1, round(side * scale)) for side in crop.size)
     crop = crop.resize((width, height), Image.Resampling.LANCZOS)
@@ -103,13 +108,17 @@ class AdaptiveGrid:
             f"{_PROMPT}\n{json.dumps(progress)}"
         )
         crop = _grid_image(self._rgb, self._region)
-        # Keep asset IDs out of the prompt so mentions of Image2 in the task cannot reorder them.
+        # The processor orders referenced assets by first mention. Use IDs
+        # distinct from Image1 and Image2 so the original stays first even
+        # when the instruction mentions Image2 first.
         original_id, crop_id = "__piccolo_grid_original__", "__piccolo_grid_crop__"
         payload = {
             "state": state,
             "questions": {"decision": _QUESTION},
             "assets": {original_id: self._original, crop_id: _png_asset(crop)},
         }
+        # The request validator needs serialized assets. Pass the PIL images
+        # separately to skip decoding and retain the original format for resizing.
         return self._processor.encode_question(
             payload, "decision", images={original_id: self._image, crop_id: crop}
         )
@@ -123,6 +132,8 @@ class AdaptiveGrid:
         elif choice in ("NOT_FOUND", "AMBIGUOUS"):
             self._finish(choice.lower(), choice.lower())
         else:
+            # Cell numbers run left to right, then top to bottom. Subdivide
+            # the original screenshot region, independent of display scaling.
             row, col = divmod(int(choice.removeprefix("cell_")) - 1, 3)
             x, y, right, bottom = self._region
             width, height = right - x, bottom - y
@@ -132,6 +143,8 @@ class AdaptiveGrid:
                 x + width * (col + 1) / 3,
                 y + height * (row + 1) / 3,
             ]
+            # Apply the last zoom before stopping so the estimate uses the
+            # selected cell's center. Keep it distinct from an explicit click.
             if self._region[2] - self._region[0] <= 1 and self._region[3] - self._region[1] <= 1:
                 self._finish("found", "pixel_resolution")
             elif len(self._path) == 8:
