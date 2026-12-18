@@ -39,7 +39,7 @@ python scripts/checkpoints/checkpoint.py convert /models/Qwen35-source /models/P
   --image-min-pixels 65536 --image-max-pixels 1638400 --max-length 32768
 ```
 
-### Causal Attention (HF)
+### Causal Attention (HF and SGLang)
 
 The export option `--attention-mode causal` makes the language model's
 full-attention layers attend only to the current position and earlier ones:
@@ -66,9 +66,8 @@ Defaults and migration:
 - Re-export existing checkpoints to use this option. The mode is applied when the
   model is built from the Python sources bundled in the checkpoint, so editing
   `config.json` of an older export changes nothing.
-- Only the Transformers path reads the field. The SGLang adapter in this
-  repository is fixed to bidirectional attention and ignores it, so it cannot
-  serve or verify a causal export.
+- Both Transformers and the Piccolo SGLang plugin read the field at model
+  load time. No extra server flag is needed.
 
 Load a causal export like any other Piccolo checkpoint; it remains a single
 classification forward pass over the full prompt, without generation, thinking or

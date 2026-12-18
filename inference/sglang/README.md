@@ -10,8 +10,10 @@ Piccolo and PiccoloLoop share the same interface. See the overview for common
 
 Prepare a compatible SGLang runtime with native SystemOne candidate scoring,
 processor-output multimodal inputs and bidirectional Qwen3.5 full attention.
-The plugin always runs bidirectional full attention and ignores
-`text_config.is_causal. The plugin requires no runtime source patch:
+For both Piccolo and PiccoloLoop, the plugin reads `text_config.is_causal`
+from the checkpoint. Set it to `true` for causal full attention. If it is
+`false` or absent, full attention is bidirectional. GDN remains causal.
+The plugin requires no runtime source patch.
 
 ```bash
 python -m pip install ./inference/sglang

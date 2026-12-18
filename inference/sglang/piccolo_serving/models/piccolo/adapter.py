@@ -21,7 +21,7 @@ class PiccoloAdapter:
         config["architectures"] = ["Qwen3_5ForConditionalGeneration"]
         model_config.hf_config = Qwen3_5Config(**config)
         model_config.hf_text_config = model_config.hf_config.text_config
-        model_config.hf_text_config.is_causal = False
+        model_config.hf_text_config.is_causal = config["text_config"].get("is_causal", False)
         model_config.hf_text_config.enable_lm_head_fp32 = True
         return config
 
