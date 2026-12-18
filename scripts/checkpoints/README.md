@@ -95,6 +95,73 @@ with torch.inference_mode():
         print(item.question_id, item.option_keys, probabilities)
 ```
 
+### Scoring several questions in one request (HF)
+
+
+Reuse the HF `processor` and `model` loaded above. `encode_request` preprocesses
+any images once and returns one item per question. Run the model once per item
+and pair the probabilities with `item.option_keys` in order.
+
+```python
+payload = {
+    "state": "The Settings window has a blue Save button.",
+    "questions": {
+        "color": {
+            "type": "choice",
+            "instructions": "What color is the button?",
+            "criteria": {"a": "Blue", "b": "Red", "c": "Green"},
+        },
+        "action": {
+            "type": "choice",
+            "instructions": "What does the button do?",
+            "criteria": {"save": "Save changes", "cancel": "Discard changes"},
+        },
+    },
+}
+with torch.inference_mode():
+    for item in processor.encode_request(payload):
+        probs = model(**item.inputs.to(model.device)).probabilities[0]
+        print(item.question_id, dict(zip(item.option_keys, probs.tolist())))
+```
+
+### Adaptive grid localization (HF, VL checkpoints)
+
+In Computer Use, Piccolo can find a click point in a screenshot.
+
+Replace `screenshot.png` with your screenshot path and describe the target.
+Each round shows the model the full screenshot and a numbered 3×3 grid over
+the current crop. The model can zoom into a cell, accept the cyan cross at
+the center, or report a missing or ambiguous target. No click is performed.
+
+```python
+from PIL import Image
+
+with Image.open("screenshot.png") as image:
+    grid = processor.adaptive_grid(image, "Click the Settings button")
+
+with torch.inference_mode():
+    while not grid.done:
+        item = grid.encode()
+        output = model(**item.inputs.to(model.device))
+        grid.step(output.probabilities)
+
+print(grid.result)
+```
+
+**Check `stop_reason` before using a `found` result.** Only `click_center`
+means the model accepted the center. The search also returns `found` at the
+final crop center after eight decisions (`max_rounds`) or when both dimensions
+are at most one pixel (`pixel_resolution`).
+
+- `point` gives normalized `[x, y]` coordinates from the top left. `point_px`
+  gives original screenshot coordinates rounded down. Both are `None` for
+  `not_found` and `ambiguous`.
+- `path` records each choice, the crop bounds in original pixels
+  `[left, top, right, bottom]` and the normalized center before that choice.
+
+To include previous actions or other context, pass JSON-serializable
+`prior_actions` and `history` to `processor.adaptive_grid`.
+
 ### PiccoloLoop
 
 Follow the [loop configuration](#loop-configuration) format and save the value of

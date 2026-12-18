@@ -16,6 +16,7 @@ from .common_inputs import (
     prepare_request,
 )
 from .common_media import EncodedImages, encode_prompt, prompt_encoding_kwargs
+from .piccolo_grounding import AdaptiveGrid
 from .piccolo_images import load_request_images, map_unique_images, normalize_image
 from .piccolo_ocr import DETECTOR_ID, MAX_IMAGE_PIXELS, RECOGNIZER_ID, TorchOCR
 
@@ -62,6 +63,12 @@ class PiccoloProcessor(Qwen3VLProcessor):
         if payload is not None:
             kwargs["text"] = payload
         return super().__call__(**kwargs)
+
+    def adaptive_grid(
+        self, image: Image.Image, instruction: str, *, prior_actions=None, history=None
+    ) -> AdaptiveGrid:
+        """Start a click-point search over a screenshot using up to eight decisions."""
+        return AdaptiveGrid(self, image, instruction, prior_actions=prior_actions, history=history)
 
     def encode_request(
         self,
