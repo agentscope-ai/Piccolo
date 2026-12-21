@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from importlib import import_module
 from typing import Any
 
+import torch
 from transformers import AutoProcessor
 
 
@@ -15,6 +16,16 @@ class GroundingTask:
     kind: str
     grid: Any
     expected_options: int = 0
+
+
+@dataclass
+class PostReasoningTask:
+    question_id: str
+    score_index: int
+    prompt_ids: list[int]
+    candidate_token_ids: list[int]
+    media: list[dict[str, Any]]
+    max_new_tokens: int
 
 
 def _pack_decision(item):
@@ -68,6 +79,18 @@ class PiccoloEncoder:
         self.processor.max_length = min(
             self.processor.max_length, manager.context_len, manager.max_req_input_len
         )
+        self.post_reasoning_guide_ids = None
+        self.post_reasoning_stop_token_ids = None
+        if all(
+            callable(getattr(self.processor, method, None))
+            for method in (
+                "post_reasoning_guide_token_ids",
+                "post_reasoning_stop_token_ids",
+                "post_reasoning_max_new_tokens",
+            )
+        ):
+            self.post_reasoning_guide_ids = self.processor.post_reasoning_guide_token_ids()
+            self.post_reasoning_stop_token_ids = self.processor.post_reasoning_stop_token_ids()
         self.lock = threading.Lock()
         self.ocr = None
         if os.getenv("PICCOLO_OCR_ENABLED") == "1":
@@ -92,13 +115,18 @@ class PiccoloEncoder:
         # Keep image downloads and decoding outside the shared processor lock.
         images = self.load_request_images(request.image_sources, download=download_image)
 
-        standard_encoded, standard_questions = self._encode_standard(
+        standard_encoded, standard_questions, post_reasoning_tasks = self._encode_standard(
             request, standard_keys, images, subset=bool(grounding_keys)
         )
         grounding_encoded, grounding_tasks = self._encode_grounding(
             request, grounding_keys, images
         )
-        return iter(standard_encoded + grounding_encoded), standard_questions, grounding_tasks
+        return (
+            iter(standard_encoded + grounding_encoded),
+            standard_questions,
+            grounding_tasks,
+            post_reasoning_tasks,
+        )
 
     def _partition_questions(self, questions):
         standard_keys, grounding_keys = [], []
@@ -109,7 +137,7 @@ class PiccoloEncoder:
 
     def _encode_standard(self, request, question_keys, images, *, subset=False):
         if not question_keys:
-            return [], []
+            return [], [], []
         ocr_texts = None
         if self.ocr is not None and images:
             images, ocr_texts = self.processor.prepare_media(images, ocr=self.ocr)
@@ -118,9 +146,53 @@ class PiccoloEncoder:
             kwargs["question_keys"] = question_keys
         with self.lock:
             items = self.processor.encode_request(request, **kwargs)
-        encoded = [_pack_decision(item) for item in items]
-        questions = [(item.question_id, item.option_keys) for item in items]
-        return encoded, questions
+        encoded = []
+        questions = []
+        post_reasoning_tasks = []
+        for index, item in enumerate(items):
+            tokens, ids, media = _pack_decision(item)
+            encoded.append((tokens, ids, media))
+            questions.append((item.question_id, item.option_keys))
+            if getattr(item, "post_reasoning", False) or bool(
+                request.payload["questions"][item.question_id].get("post_reasoning", False)
+            ):
+                if (
+                    self.post_reasoning_guide_ids is None
+                    or self.post_reasoning_stop_token_ids is None
+                ):
+                    raise ValueError(
+                        "Post reasoning requires a checkpoint exported with post reasoning support"
+                    )
+                max_new_tokens = self.processor.post_reasoning_max_new_tokens(
+                    len(tokens),
+                    guide_length=len(self.post_reasoning_guide_ids),
+                    max_length=self.processor.max_length,
+                )
+                post_reasoning_tasks.append(
+                    PostReasoningTask(
+                        question_id=item.question_id,
+                        score_index=index,
+                        prompt_ids=tokens,
+                        candidate_token_ids=ids,
+                        media=media,
+                        max_new_tokens=max_new_tokens,
+                    )
+                )
+        return encoded, questions, post_reasoning_tasks
+
+    def build_post_reasoning_input(
+        self, task: PostReasoningTask, selected_index: int
+    ) -> tuple[list[int], list[dict[str, Any]]]:
+        if self.post_reasoning_guide_ids is None:
+            raise ValueError(
+                "Post reasoning requires a checkpoint exported with post reasoning support"
+            )
+        selected_token_id = task.candidate_token_ids[selected_index]
+        full_ids = task.prompt_ids + [selected_token_id] + self.post_reasoning_guide_ids
+        if not task.media:
+            return full_ids, []
+        media = [dict(task.media[0], input_ids=torch.tensor([full_ids], dtype=torch.long))]
+        return full_ids, media
 
     def _encode_grounding(self, request, question_keys, images):
         if not question_keys:
