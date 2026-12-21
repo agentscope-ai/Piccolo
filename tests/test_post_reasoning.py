@@ -820,6 +820,53 @@ def test_hf_multimodal_post_reasoning_runs_vision_once_and_preserves_mrope(
         assert out.post_reasoning_finish_reason[0] in ("stop", "length")
 
 
+@pytest.mark.parametrize("loop", [False, True])
+@pytest.mark.parametrize("causal", [False, True])
+def test_hf_post_reasoning_bfloat16_preserves_scoring_and_decodes(monkeypatch, causal, loop):
+    torch = pytest.importorskip("torch")
+    pytest.importorskip("transformers", minversion="5.19.0")
+    monkeypatch.syspath_prepend(str(CHECKPOINT_SOURCE))
+    from piccolo_checkpoint.piccolo_loop_modeling import PiccoloLoopModel
+    from piccolo_checkpoint.piccolo_modeling import PiccoloModel
+
+    torch.manual_seed(31)
+    cfg = _tiny_hf_config(causal=causal, loop=loop, backend="sdpa")
+    cfg.image_token_id = 30
+    model = (PiccoloLoopModel if loop else PiccoloModel)(cfg).to(torch.bfloat16).eval()
+
+    input_ids = torch.tensor([[1, 2, 30, 30, 30, 30, 3, 4]], dtype=torch.long)
+    mm_token_type_ids = torch.tensor([[0, 0, 1, 1, 1, 1, 0, 0]], dtype=torch.int32)
+    image_grid_thw = torch.tensor([[1, 4, 4]], dtype=torch.long)
+    pixel_values = torch.randn((16, 12), dtype=torch.bfloat16)
+    candidates = torch.tensor([[5, 6, 7]], dtype=torch.long)
+
+    with torch.inference_mode():
+        off = model(
+            input_ids=input_ids,
+            pixel_values=pixel_values,
+            image_grid_thw=image_grid_thw,
+            mm_token_type_ids=mm_token_type_ids,
+            candidate_token_ids=candidates,
+        )
+        on = model(
+            input_ids=input_ids,
+            pixel_values=pixel_values,
+            image_grid_thw=image_grid_thw,
+            mm_token_type_ids=mm_token_type_ids,
+            candidate_token_ids=candidates,
+            post_reasoning=True,
+            post_reasoning_guide_ids=[8, 9],
+            post_reasoning_stop_token_ids=[31],
+            post_reasoning_max_new_tokens=4,
+        )
+        torch.testing.assert_close(off.logits, on.logits, rtol=0, atol=1e-5)
+        torch.testing.assert_close(off.probabilities, on.probabilities, rtol=0, atol=1e-5)
+        assert on.logits.dtype == torch.float32
+        assert on.probabilities.dtype == torch.float32
+        assert on.post_reasoning_ids is not None
+        assert on.post_reasoning_finish_reason[0] in ("stop", "length")
+
+
 def test_hf_advanced_piccolo_inference_exposes_post_reasoning(monkeypatch):
     torch = pytest.importorskip("torch")
     from transformers.feature_extraction_utils import BatchFeature

@@ -226,8 +226,10 @@ class PiccoloModel(Qwen3_5ForConditionalGeneration):
         return candidates, probabilities, ids
 
     def _next_greedy_tokens(self, step_hidden: torch.Tensor) -> torch.Tensor:
-        with torch.autocast(device_type=step_hidden.device.type, enabled=False):
-            logits = self.lm_head(step_hidden.float())
+        weight = getattr(self.lm_head, "weight", None)
+        if weight is not None and step_hidden.dtype != weight.dtype:
+            step_hidden = step_hidden.to(weight.dtype)
+        logits = self.lm_head(step_hidden)
         values, tokens = logits.max(dim=-1)
         if not bool(torch.isfinite(values).all()):
             raise RuntimeError("Non-finite logits encountered during post reasoning decoding")
