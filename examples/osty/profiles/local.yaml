@@ -1,0 +1,23 @@
+# Does not require Piccolo. Valid actions: block, warning, "off".
+local:
+  secret: block
+  suspected: warning
+  risky_command: warning
+  patterns:
+    private_keys:
+      target: path
+      pattern: '(^|/)\.ssh/id_(rsa|ed25519)$'
+      action: block
+      message: Access to SSH private key files is prohibited.
+    publish:
+      target: command
+      pattern: '\b(npm|pnpm)\s+publish\b'
+      action: warning
+    write_tool:
+      target: tool
+      pattern: '(?i)^write$'
+      action: warning
+    confidential:
+      target: text
+      pattern: 'INTERNAL CONFIDENTIAL'
+      action: block

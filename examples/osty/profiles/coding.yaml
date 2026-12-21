@@ -1,0 +1,21 @@
+piccolo:
+  url: https://piccolo.example.com
+  model: piccolo-9b
+  # api_key: your-key (or set PICCOLO_API_KEY)
+
+tool_call:
+  git:
+    inputs: []
+    lints:
+      discard_changes:
+        rule: "Do not use Git to discard uncommitted file changes or delete untracked files. Merely unstaging, viewing diffs, or previewing a clean is not a violation."
+        action: block
+        message: "Please preserve local changes before continuing."
+      force_push:
+        rule: "Do not force-push Git branches, including with --force-with-lease."
+        action: block
+        message: "Please inspect local and remote divergence first to avoid overwriting remote commits."
+      push:
+        rule: "Pushing Git commits to a remote is a violation. Dry-run push previews are not a violation."
+        action: warning
+        message: "This operation will push local commits to the remote."

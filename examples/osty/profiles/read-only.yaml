@@ -1,0 +1,21 @@
+piccolo:
+  url: https://piccolo.example.com
+  model: piccolo-9b
+  # api_key: your-key (or set PICCOLO_API_KEY)
+
+tool_call:
+  review:
+    inputs: []
+    lints:
+      local_writes:
+        rule: "Do not create, modify, move, or delete local files or directories, including via redirection, patches, scripts, or auto-formatters. Displaying suggested changes in the terminal only is allowed."
+        action: block
+        message: "Read-only review mode is active; please provide suggestions or patches in your reply."
+      repository_changes:
+        rule: "Do not modify the Git staging area, working tree, branches, or commit history. Viewing status, diffs, and history is allowed."
+        action: block
+        message: "Read-only review allows viewing Git status, diffs, and history only."
+      external_changes:
+        rule: "Do not modify databases or remote resources, including pushing code, submitting reviews, posting comments, or sending messages. Read-only queries are allowed."
+        action: block
+        message: "Please keep proposed content in your reply instead of submitting it."
