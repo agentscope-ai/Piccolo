@@ -96,6 +96,16 @@ class AdaptiveGrid:
         x, y = self._center()
         return [x / self._image.width, y / self._image.height]
 
+    def _box(self):
+        left, top, right, bottom = self._region
+        width, height = self._image.width, self._image.height
+        return {
+            "top": top / height,
+            "bottom": bottom / height,
+            "left": left / width,
+            "right": right / width,
+        }
+
     def encode(self):
         """Return the encoded decision for the current region, without running a model."""
         progress = {
@@ -155,6 +165,7 @@ class AdaptiveGrid:
             "status": status,
             "point": self._point() if status == "found" else None,
             "point_px": [floor(v) for v in self._center()] if status == "found" else None,
+            "box": self._box() if status == "found" else None,
             "stop_reason": reason,
             "path": self._path,
         }

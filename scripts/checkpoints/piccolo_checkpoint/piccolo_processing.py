@@ -74,11 +74,12 @@ class PiccoloProcessor(Qwen3VLProcessor):
         self,
         payload: JevRequest | PreparedRequest,
         *,
+        question_keys=None,
         images: Mapping[str, Image.Image] | None = None,
         ocr: TorchOCR | Mapping[str, str] | None = None,
     ) -> list[EncodedDecision]:
         """Encode questions in order, optionally reusing images keyed by asset ID."""
-        return self._encode_questions(payload, None, images, ocr)
+        return self._encode_questions(payload, question_keys, images, ocr)
 
     def encode_question(
         self,
