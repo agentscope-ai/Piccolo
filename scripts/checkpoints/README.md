@@ -153,8 +153,9 @@ final crop center after eight decisions (`max_rounds`) or when both dimensions
 are at most one pixel (`pixel_resolution`).
 
 - `point` gives normalized `[x, y]` coordinates from the top left. `point_px`
-  gives original screenshot coordinates rounded down. Both are `None` for
-  `not_found` and `ambiguous`.
+  gives original screenshot coordinates rounded down. `box` gives the normalized
+  `{top, bottom, left, right}` bounds of the final search region. All three are
+  `None` for `not_found` and `ambiguous`.
 - `path` records each choice, the crop bounds in original pixels
   `[left, top, right, bottom]` and the normalized center before that choice.
 

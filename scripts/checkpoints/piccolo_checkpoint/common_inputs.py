@@ -59,8 +59,28 @@ class SystemOneScoreQuestion(_Question):
     criteria: list[DecisionText] = Field(min_length=1, max_length=MAX_SCORE_LEVELS)
 
 
+class _GroundingQuestion(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    instructions: str = Field(min_length=1, pattern=r"\S")
+    asset: str | None = Field(default=None, min_length=1, pattern=r"\S")
+
+
+class SystemOnePointQuestion(_GroundingQuestion):
+    type: Literal["point"]
+
+
+class SystemOneBoxQuestion(_GroundingQuestion):
+    type: Literal["box"]
+
+
+GROUNDING_QUESTION_TYPES = frozenset({"point", "box"})
+
 SystemOneQuestion = Annotated[
-    SystemOneNoulQuestion | SystemOneChoiceQuestion | SystemOneScoreQuestion,
+    SystemOneNoulQuestion
+    | SystemOneChoiceQuestion
+    | SystemOneScoreQuestion
+    | SystemOnePointQuestion
+    | SystemOneBoxQuestion,
     Field(discriminator="type"),
 ]
 
@@ -104,8 +124,10 @@ def question_options(question):
         return list(criteria.items())
     if kind == "score":
         return [(str(i), value) for i, value in enumerate(criteria)]
-    criteria = criteria or {}
-    return [("false", criteria.get("false")), ("true", criteria.get("true"))]
+    if kind == "noul":
+        criteria = criteria or {}
+        return [("false", criteria.get("false")), ("true", criteria.get("true"))]
+    raise ValueError(f"Question type {kind!r} requires AdaptiveGrid, not single-pass scoring")
 
 
 def _validated_sources(assets):
@@ -245,6 +267,63 @@ def _prepare_payload(payload: JevRequest) -> PreparedRequest:
         else ()
     )
     return PreparedRequest(payload, sources, pattern, state_ids)
+
+
+@dataclass(frozen=True)
+class PreparedGrounding:
+    question_key: str
+    kind: Literal["point", "box"]
+    asset_id: str
+    instructions: str
+    prior_actions: Any = None
+    history: Any = None
+
+
+def prepare_grounding(request: PreparedRequest, question_key: str) -> PreparedGrounding:
+    """Resolve the target image and AdaptiveGrid context for one point or box question."""
+    question = request.payload["questions"][question_key]
+    kind = question["type"]
+    if kind not in GROUNDING_QUESTION_TYPES:
+        raise ValueError(f"Question {question_key!r} is not a point or box question")
+    sources = request.image_sources
+    if not sources:
+        raise ValueError(f"Grounding question {question_key!r} requires at least one image asset")
+    explicit = question.get("asset")
+    if explicit is not None:
+        if explicit not in sources:
+            raise ValueError(
+                f"Grounding question {question_key!r} references unknown image asset {explicit!r}"
+            )
+        asset_id = explicit
+    elif len(sources) == 1:
+        asset_id = next(iter(sources))
+    else:
+        pattern = request._asset_pattern
+        referenced = (
+            next(_asset_references(question["instructions"], pattern), None)
+            if pattern is not None
+            else None
+        )
+        if referenced is not None:
+            asset_id = referenced
+        elif request._state_asset_ids:
+            asset_id = request._state_asset_ids[0]
+        else:
+            raise ValueError(
+                f"Grounding question {question_key!r} requires an explicit image asset when "
+                "multiple assets are provided"
+            )
+    state = request.payload["state"]
+    prior_actions = state.get("prior_actions") if isinstance(state, Mapping) else None
+    history = state.get("history") if isinstance(state, Mapping) else None
+    return PreparedGrounding(
+        question_key=question_key,
+        kind=kind,
+        asset_id=asset_id,
+        instructions=question["instructions"],
+        prior_actions=prior_actions,
+        history=history,
+    )
 
 
 def prepare_decision(request: PreparedRequest, question_key: str) -> PreparedDecision:

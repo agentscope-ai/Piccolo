@@ -72,8 +72,22 @@ Responses contain `model`, `answers` and `usage`. Answers are keyed by question 
 | `choice` | `choice`, candidate `probabilities`, `confidence` |
 | `noul` | `noul`, the probability that the proposition is true |
 | `score` | `score`, level `probabilities`, `confidence`, `legend` |
+| `point` | `point` (`{x, y}` normalized to `[0, 1]`), or `point: null` with `status` (`not_found` / `ambiguous`) |
+| `box` | `box` (`{top, bottom, left, right}` normalized to `[0, 1]`), or `box: null` with `status` (`not_found` / `ambiguous`) |
 
-Candidate scoring generates no answer tokens, so `usage.output_tokens` is 0.
+`point` and `box` questions reuse the checkpoint's `AdaptiveGrid` 3x3 localization
+loop (up to 8 candidate-scoring rounds per question, batched across active
+questions in the same request). Both require a checkpoint exported with
+`adaptive_grid` support and at least one JSON image asset (`url` or
+`data_base64`). When multiple images are present, each grounding question binds
+an image in order of explicit `asset` field, first asset ID referenced in
+`instructions`, or first asset ID referenced in `state`. If `state` is an object
+containing `prior_actions` or `history`, those fields are forwarded to
+`AdaptiveGrid`. `box` returns the normalized bounds of the final `AdaptiveGrid`
+search region.
+
+Candidate scoring generates no answer tokens, so `usage.output_tokens` is 0;
+`usage.input_tokens` sums `prompt_tokens` across all scoring rounds in the request.
 Image I/O happens outside the shared processor lock, preventing slow downloads
 from blocking other requests' encoding.
 
