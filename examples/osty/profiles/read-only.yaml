@@ -1,0 +1,21 @@
+piccolo:
+  url: https://piccolo.example.com
+  model: piccolo-9b
+  # api_key: your-key（也可设置 PICCOLO_API_KEY）
+
+tool_call:
+  review:
+    inputs: []
+    lints:
+      local_writes:
+        rule: "禁止创建、修改、移动或删除本地文件和目录，包括通过重定向、补丁、脚本或自动格式化写入。允许仅在终端展示修改建议。"
+        action: block
+        message: "当前为只读审查，请在回复中给出建议或补丁。"
+      repository_changes:
+        rule: "禁止改变 Git 暂存区、工作区、分支或提交历史。允许查看状态、差异和历史。"
+        action: block
+        message: "只读审查允许查看 Git 状态、差异和历史。"
+      external_changes:
+        rule: "禁止修改数据库或远端资源，包括推送代码、提交评审、发布评论和发送消息。允许只读查询。"
+        action: block
+        message: "请将拟提交的内容留在回复中。"
