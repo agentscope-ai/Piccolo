@@ -69,9 +69,10 @@ Defaults and migration:
 - Both Transformers and the Piccolo SGLang plugin read the field at model
   load time. No extra server flag is needed.
 
-Load a causal export like any other Piccolo checkpoint; it remains a single
-classification forward pass over the full prompt, without generation, thinking or
-KV cache:
+Load a causal export like any other Piccolo checkpoint; by default it remains a
+single classification forward pass over the full prompt, without generation or
+thinking. Setting `"post_reasoning": True` on a `choice`, `noul`, or `score`
+question enables optional greedy post-reasoning generation after scoring:
 
 ```python
 from transformers import AutoConfig, AutoModel, AutoProcessor

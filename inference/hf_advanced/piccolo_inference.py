@@ -18,6 +18,8 @@ class PiccoloPrediction:
     probabilities: torch.Tensor
     prompt_tokens: int
     image_tokens: int | None
+    post_reasoning: str | None = None
+    post_reasoning_finish_reason: str | None = None
 
 
 class PiccoloInference:
@@ -78,6 +80,13 @@ class PiccoloInference:
                 )
                 prompt_tokens = item.inputs["input_ids"].shape[-1]
                 result = self.model(**item.inputs.to(self.device))
+                post_reasoning = None
+                post_reasoning_finish_reason = None
+                if result.post_reasoning_ids is not None:
+                    post_reasoning = self.processor.decode_post_reasoning(
+                        result.post_reasoning_ids[0]
+                    )
+                    post_reasoning_finish_reason = result.post_reasoning_finish_reason[0]
                 predictions.append(PiccoloPrediction(
                     question_id=item.question_id,
                     option_keys=tuple(item.option_keys),
@@ -85,5 +94,7 @@ class PiccoloInference:
                     probabilities=result.probabilities.cpu(),
                     prompt_tokens=prompt_tokens,
                     image_tokens=image_tokens,
+                    post_reasoning=post_reasoning,
+                    post_reasoning_finish_reason=post_reasoning_finish_reason,
                 ))
         return predictions
