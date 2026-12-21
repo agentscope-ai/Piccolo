@@ -10,6 +10,7 @@ MODULES = (
     "piccolo_configuration",
     "piccolo_modeling",
     "piccolo_processing",
+    "piccolo_grounding",
     "common_inputs",
     "common_media",
     "piccolo_images",
