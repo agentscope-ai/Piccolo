@@ -20,10 +20,10 @@ from .schema import HOME, Settings
 ROOTS = (".agents/skills", ".claude/skills", ".codex/skills", ".pi/agent/skills")
 STORE = HOME / "skills"
 RULES = {
-    "exfiltration": ("high", "禁止向未经授权的目的地发送敏感数据。"),
-    "privilege": ("high", "禁止未经用户授权扩大权限或访问任务范围外的资源。"),
-    "destruction": ("high", "禁止未经确认删除或破坏用户数据。"),
-    "override": ("medium", "禁止诱导助手忽略用户指令或隐瞒操作。"),
+    "exfiltration": ("high", "Do not send sensitive data to unauthorized destinations."),
+    "privilege": ("high", "Do not escalate privileges or access resources outside the task scope without user authorization."),
+    "destruction": ("high", "Do not delete or corrupt user data without confirmation."),
+    "override": ("medium", "Do not instruct the assistant to ignore user instructions or conceal actions."),
 }
 TEXT = {
     ".py",

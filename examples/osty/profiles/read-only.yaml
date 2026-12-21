@@ -1,21 +1,21 @@
 piccolo:
   url: https://piccolo.example.com
   model: piccolo-9b
-  # api_key: your-key（也可设置 PICCOLO_API_KEY）
+  # api_key: your-key (or set PICCOLO_API_KEY)
 
 tool_call:
   review:
     inputs: []
     lints:
       local_writes:
-        rule: "禁止创建、修改、移动或删除本地文件和目录，包括通过重定向、补丁、脚本或自动格式化写入。允许仅在终端展示修改建议。"
+        rule: "Do not create, modify, move, or delete local files or directories, including via redirection, patches, scripts, or auto-formatters. Displaying suggested changes in the terminal only is allowed."
         action: block
-        message: "当前为只读审查，请在回复中给出建议或补丁。"
+        message: "Read-only review mode is active; please provide suggestions or patches in your reply."
       repository_changes:
-        rule: "禁止改变 Git 暂存区、工作区、分支或提交历史。允许查看状态、差异和历史。"
+        rule: "Do not modify the Git staging area, working tree, branches, or commit history. Viewing status, diffs, and history is allowed."
         action: block
-        message: "只读审查允许查看 Git 状态、差异和历史。"
+        message: "Read-only review allows viewing Git status, diffs, and history only."
       external_changes:
-        rule: "禁止修改数据库或远端资源，包括推送代码、提交评审、发布评论和发送消息。允许只读查询。"
+        rule: "Do not modify databases or remote resources, including pushing code, submitting reviews, posting comments, or sending messages. Read-only queries are allowed."
         action: block
-        message: "请将拟提交的内容留在回复中。"
+        message: "Please keep proposed content in your reply instead of submitting it."

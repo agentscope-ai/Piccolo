@@ -1,4 +1,4 @@
-# 不需要 Piccolo。action 可选 block、warning、"off"。
+# Does not require Piccolo. Valid actions: block, warning, "off".
 local:
   secret: block
   suspected: warning
@@ -8,7 +8,7 @@ local:
       target: path
       pattern: '(^|/)\.ssh/id_(rsa|ed25519)$'
       action: block
-      message: 禁止访问 SSH 私钥文件。
+      message: Access to SSH private key files is prohibited.
     publish:
       target: command
       pattern: '\b(npm|pnpm)\s+publish\b'
@@ -19,5 +19,5 @@ local:
       action: warning
     confidential:
       target: text
-      pattern: '内部绝密'
+      pattern: 'INTERNAL CONFIDENTIAL'
       action: block

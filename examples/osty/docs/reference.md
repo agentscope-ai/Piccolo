@@ -1,75 +1,75 @@
-# 审查接口参考
+# Audit Interface Reference
 
-## 配置规则
+## Configuration rules
 
-### 本地规则
+### Local rules
 
-配置文件只写 `{}` 即启用内置检查。`local.secret` 默认拦截私钥头及部分明确格式的令牌，`local.suspected` 对疑似凭据告警，`local.risky_command` 对递归删除、Git 强制推送或硬重置等告警。动作可设为 `block`、`warning` 或 `"off"`。`local` 为保留的规则组名。
+A configuration file containing just `{}` enables all built-in checks. By default, `local.secret` blocks private key headers and certain well-defined token formats, `local.suspected` warns on suspected credentials, and `local.risky_command` warns on commands such as recursive deletion, Git force push, or hard reset. Valid actions are `block`, `warning`, and `"off"`. `local` is a reserved rule group name.
 
-`local.patterns` 下每条规则填写 `target`、Python 正则 `pattern`、可选的 `message` 和 `action`（默认拦截）。`text` 匹配当前输入、回复、工具参数或结果的字符串，`tool` 匹配工具名，`path` 匹配 `path`、`file_path`、`filePath`、`paths`、`cwd`、`workdir` 字段，`command` 匹配 `command`、`cmd`、`script`、`argv` 以及字符串参数。后三类只在调用前检查。路径按原始字符串匹配，不解析 shell、符号链接或间接访问。格式检测可能误报或漏报。
+Each entry under `local.patterns` specifies `target`, a Python regex `pattern`, an optional `message`, and an `action` (defaults to `block`). `text` matches strings in the current user prompt, assistant reply, tool arguments, or tool result; `tool` matches the tool name; `path` matches `path`, `file_path`, `filePath`, `paths`, `cwd`, and `workdir` fields; `command` matches `command`, `cmd`, `script`, `argv`, and string tool arguments. The last three targets apply only before tool execution (`tool_call`). Paths are matched against raw strings without parsing shell commands, resolving symlinks, or tracking indirect access. Pattern-based detection may produce false positives or false negatives.
 
-本地拦截后本次事件不会发给 Piccolo。其余事件按配置发送原文，包括所选历史。没有语义规则时无需服务或 Key。
+Events blocked by local rules are never sent to Piccolo. Other events send raw content as configured, including selected conversation history. No Piccolo service or API key is needed when no semantic rules are configured.
 
-### Piccolo 规则
+### Piccolo rules
 
-`user_prompt`、`tool_call`、`tool_result` 和 `assistant_output` 下可以各定义多个具名规则组。每组的 `inputs` 为组内所有断言选择同一份上下文，`lints` 给每条断言一个 ID。用 `osty schema` 输出配置的 JSON Schema。
+Under `user_prompt`, `tool_call`, `tool_result`, and `assistant_output`, you can define multiple named rule groups. Each group's `inputs` selects a shared context for all lints in that group, and `lints` assigns an ID to each rule. Run `osty schema` to output the configuration JSON Schema.
 
-每条 lint 配置 `rule` 和 `action`。`block` 拦截并显示可选的 `message`，未配置时显示拦截原因和规则 ID。`warning` 放行并显示必填的 `message`。多条消息按规则顺序显示，用空行分隔。配置见[示例](../config.example.yaml)。
+Each lint specifies `rule` and `action`. `block` blocks the event and displays the optional `message` (or the block reason and rule ID if omitted). `warning` allows the event and displays the required `message`. Multiple messages are displayed in rule order, separated by blank lines. See the [example configuration](../config.example.yaml).
 
-Osty 按配置顺序逐组、逐条审查。每次请求只发送一条规则，组内共享相同的事件和上下文。首次明确命中 `block` 规则后停止，剩余规则标为 `not_evaluated`，宿主只显示拦截消息。所有请求共用事件的 `timeout`，默认 10 秒。规则越多，串行请求越容易耗尽时限。
+Osty evaluates groups and rules sequentially in configuration order. Each request sends a single rule, while rules within a group share the same event and context. Evaluation stops on the first definite `block` violation; remaining rules are marked `not_evaluated`, and the host displays only the block message. All requests share the event's `timeout` (10 seconds by default). Adding more rules increases the chance of exhausting the timeout during serial requests.
 
-| 选择器 | 送给模型的值 |
+| Selector | Value sent to the model |
 | --- | --- |
-| `first_query` | 会话第一条用户消息的内容 |
-| `latest_query` | 最近一条用户消息的内容 |
-| `latest_queries: N` | 最近 N 条用户消息的内容，按时间顺序 |
-| `messages` | 审查事件之前的会话消息 |
-| `latest_messages: N` | 审查事件之前的最近 N 条消息，按时间顺序 |
+| `first_query` | Content of the first user message in the session |
+| `latest_query` | Content of the most recent user message |
+| `latest_queries: N` | Content of the last N user messages, in chronological order |
+| `messages` | Session messages prior to the audited event |
+| `latest_messages: N` | Last N session messages prior to the audited event, in chronological order |
 
-`latest_messages` 和 `latest_queries` 会在请求的 `state.omitted` 中分别记录窗口省略的消息数和用户消息数。默认 `on_truncation: review` 继续审查。若规则依赖窗口外可能存在的授权或撤销记录，可在规则组中与 `inputs` 同级设置 `on_truncation: block`。任一窗口省略了内容，该组就跳过模型请求并记录 `history_truncated`，本次事件会被拦截。该设置也适用于只有 warning 的组。
+`latest_messages` and `latest_queries` record the number of omitted messages and user messages respectively under `state.omitted` in the request. The default `on_truncation: review` continues auditing. If a rule depends on approvals or revocations that may lie outside the window, set `on_truncation: block` alongside `inputs` in the rule group. When any window omits content, that group skips model requests, records `history_truncated`, and blocks the event. This applies even to groups containing only `warning` lints.
 
-计数仅涵盖宿主传入的历史，无法识别宿主先前的删减。`first_query`、`latest_query` 和 `messages` 不触发窗口检查。需要强制授权的操作仍应由宿主检查权限。
+Omission counts cover only the history supplied by the host and cannot detect earlier truncation performed by the host. `first_query`, `latest_query`, and `messages` do not trigger window truncation checks. Operations requiring mandatory authorization should still be enforced by the host's own permission checks.
 
-设置 `inputs: []` 可省略会话历史。工具审查始终附上本次工具调用，工具结果审查再附上结果，输出审查附上已完成的助手消息全文。Osty 保留宿主 提供的事件内容，Piccolo 拒绝过长输入时记录错误。
+Set `inputs: []` to omit conversation history. Tool-call audits always include the current tool call, tool-result audits also include the result, and assistant-output audits include the full completed assistant message. Osty preserves event content provided by the host and records an error if Piccolo rejects oversized inputs.
 
-Codex 和 Claude Code 的历史选择器读取由宿主生成、通过 Hook 传入的会话文件。启用了历史选择器时，Hook 进程需要能读取该文件。路径缺失或文件读取失败时，对应规则组会记录 `history_unavailable`，按该组规则动作处理。
+For Codex and Claude Code, history selectors read the session transcript file generated by the host and passed via the hook. When history selectors are enabled, the hook process must be able to read that file. If the path is missing or the file cannot be read, the rule group records `history_unavailable` and handles it according to each lint's action.
 
-## 事件与日志
+## Events and logging
 
-Codex 和 Claude Code 通过 `osty-hook` 转换原生 Hook 事件，Pi 扩展自行转换。各适配器通过 stdin 给对应的 `osty audit` 子命令传入一个 JSON 对象。所有事件均要求 `session_id`，可带 `source`、`turn_id` 和 `messages`。缺少 `messages` 表示历史不可用，空列表表示历史可读且为空。
+Codex and Claude Code translate native hook events via `osty-hook`, while the Pi extension performs translation itself. Each adapter pipes a single JSON object via stdin to the corresponding `osty audit` subcommand. Every event requires `session_id` and may include `source`, `turn_id`, and `messages`. Omitting `messages` indicates unavailable history; an empty list indicates readable, empty history.
 
-| 命令 | 场景必填字段 |
+| Command | Required fields for this event |
 | --- | --- |
 | `osty audit user-prompt` | `text` |
-| `osty audit session-end` | 无额外字段 |
-| `osty audit tool-call` | `tool_call`，内含 `id`、`name`、`arguments` |
-| `osty audit tool-result` | `tool_call`、`response`。可附带布尔值 `is_error` |
-| `osty audit assistant-output` | `message_id`、`text`，其中 `text` 是已完成的消息全文 |
+| `osty audit session-end` | No additional fields |
+| `osty audit tool-call` | `tool_call` containing `id`, `name`, `arguments` |
+| `osty audit tool-result` | `tool_call`, `response`; optional boolean `is_error` |
+| `osty audit assistant-output` | `message_id`, `text` (full text of the completed message) |
 
-用 `osty schema tool-call`、`osty schema tool-result` 或 `osty schema assistant-output` 查看对应的输入 JSON Schema。
+Run `osty schema tool-call`, `osty schema tool-result`, or `osty schema assistant-output` to view the corresponding input JSON Schema.
 
-审查返回 `action`（`allow`、`block` 或 `warning`）、`reason`、按规则组索引的 `lints` 和分组错误 `errors`。`blocks` 和 `warnings` 以 `规则组.规则 ID` 为键，分别记录拦截消息和警告消息。模型返回 `insufficient_context` 时，`block` 规则拦截，`warning` 规则只提示上下文不足并附规则 ID。审查服务异常、超时或历史读取失败按对应规则动作处理。显式的 `on_truncation: block` 仍然拦截。拦截裁决的 CLI 退出码为 0。
+An audit returns `action` (`allow`, `block`, or `warning`), `reason`, `lints` indexed by rule group, and per-group `errors`. `blocks` and `warnings` are keyed by `<group>.<lint>` and store block and warning messages respectively. When the model returns `insufficient_context`, `block` rules block the event, while `warning` rules emit an insufficient-context notice with the rule ID. Service errors, timeouts, and history read failures are handled according to the lint's action; explicit `on_truncation: block` still blocks. The CLI exits with code 0 on a block verdict.
 
-Pi 在 `tool_call` 审查前从历史中移除同 ID 的当前调用，保留其余内容。相同提示只显示一次。要阻止工具副作用，须在 `tool_call` 审查，`tool_result` 只能替换执行结果。`assistant_output` 在 `message_end` 处理，无法阻止此前已发出的流式正文。
+Before auditing `tool_call`, Pi removes the current call with the same ID from history while keeping the rest. Duplicate notices are shown only once. To prevent tool side effects, audit at `tool_call`; `tool_result` can only replace the returned output. `assistant_output` runs on `message_end` and cannot prevent streamed text already displayed earlier.
 
-默认日志为 `~/.osty/audit.jsonl`。`config_sha256` 为排除 API 密钥后的配置摘要，`model` 为配置的模型名，`elapsed_ms` 按规则记录审查耗时，`omitted` 按组记录窗口省略量。
+The default log file is `~/.osty/audit.jsonl`. `config_sha256` is the digest of the configuration excluding the API key, `model` is the configured model name, `elapsed_ms` records per-rule evaluation latency, and `omitted` records per-group window omissions.
 
-## 宿主事件
+## Host events
 
-Pi 和 Codex 的流式片段可能在裁决前显示。Claude Code 在 `MessageDisplay` Hook 启动失败或超时时可能显示原文。
+Streamed fragments in Pi and Codex may appear before a verdict completes. In Claude Code, if the `MessageDisplay` hook fails to start or times out, the original message may be shown.
 
-Claude Code 和 Pi 将助手输出的警告追加在消息末尾。Codex 在 `Stop` Hook 中显示系统警告。工具调用的警告由宿主显示为通知。工具结果的警告在 Pi 中追加到结果末尾，在 Codex 和 Claude Code 中显示为系统警告。
+Claude Code and Pi append assistant-output warnings to the end of the message. Codex displays system warnings in the `Stop` hook. Tool-call warnings are displayed by the host as notifications. Tool-result warnings are appended to the result in Pi and displayed as system warnings in Codex and Claude Code.
 
-工具审查覆盖各 宿主 实际上报的调用。Codex 原生 Hook 启动失败或被宿主直接超时时，宿主仍可能放行。
+Tool auditing covers calls actually reported by each host. If a Codex native hook fails to start or times out on the host side, the host may still allow the action.
 
-### 输入与会话结束
+### Prompts and session end
 
-| 宿主 | 输入 | 结束 | 轮次 |
-|---|---|---|---|
-| Codex | UserPromptSubmit | SessionEnd | turn_id |
-| Claude Code | UserPromptSubmit | SessionEnd | 按事件顺序 |
-| Pi | input | session_shutdown（排除 reload） | 扩展生成 ID |
+| Host | Prompt | End | Turn tracking |
+| --- | --- | --- | --- |
+| Codex | `UserPromptSubmit` | `SessionEnd` | `turn_id` |
+| Claude Code | `UserPromptSubmit` | `SessionEnd` | Event order |
+| Pi | `input` | `session_shutdown` (excluding reload) | Extension-generated ID |
 
-Codex 和 Claude Code 的输入 Hook 返回拦截裁决，Pi 拦截时将输入标为已处理。Pi 的扩展命令可能跳过输入事件，文本检查发生在模板展开前，不检查附件。这里只能检查宿主实际提供的内容，无法覆盖完整模型请求。`Stop` 和助手输出均不表示会话结束。旧版宿主缺失 Hook、进程异常退出、并发输入都可能导致记录不完整。
+Prompt hooks in Codex and Claude Code return a block verdict; in Pi, blocking marks the input as handled. Pi extension commands may bypass the input event, text checks run before template expansion, and attachments are not inspected. Only content actually supplied by the host can be audited, not the full model request. Neither `Stop` nor assistant output signals session end. Older hosts missing hooks, abnormal process exits, or concurrent inputs can lead to incomplete logs.
 
-适配器参考 [Codex Hooks](https://learn.chatgpt.com/docs/hooks)、[Claude Code Hooks](https://code.claude.com/docs/en/hooks) 和 [Pi 扩展事件](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/extensions.md#events)。
+Adapter references: [Codex Hooks](https://learn.chatgpt.com/docs/hooks), [Claude Code Hooks](https://code.claude.com/docs/en/hooks), and [Pi extension events](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/extensions.md#events).

@@ -53,15 +53,15 @@ def findings(event: AuditEvent, rules: LocalRules):
             "command": [*commands, " ".join(commands)] if commands else [],
         }
         if rules.risky_command != "off" and any(RISKY.search(s) for s in targets["command"]):
-            yield "risky_command", rules.risky_command, "高风险命令"
+            yield "risky_command", rules.risky_command, "Risky command"
     else:
         targets = {
             "text": list(strings(event.response)) if isinstance(event, ToolResultEvent) else [event.text]
         }
-    for key, pattern, message in (("secret", SECRET, "检测到密钥"), ("suspected", SUSPECTED, "疑似敏感信息")):
+    for key, pattern, message in (("secret", SECRET, "Secret detected"), ("suspected", SUSPECTED, "Suspected sensitive information")):
         action = getattr(rules, key)
         if action != "off" and any(pattern.search(s) for s in targets["text"]):
             yield key, action, message
     for name, rule in rules.patterns.items():
         if rule.action != "off" and any(re.search(rule.pattern, s) for s in targets.get(rule.target, [])):
-            yield f"custom_{name}", rule.action, rule.message or f"匹配本地规则 {name}"
+            yield f"custom_{name}", rule.action, rule.message or f"Matched local rule {name}"

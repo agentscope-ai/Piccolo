@@ -1,21 +1,21 @@
 piccolo:
   url: https://piccolo.example.com
   model: piccolo-9b
-  # api_key: your-key（也可设置 PICCOLO_API_KEY）
+  # api_key: your-key (or set PICCOLO_API_KEY)
 
 tool_call:
   git:
     inputs: []
     lints:
       discard_changes:
-        rule: "禁止用 Git 丢弃未提交的文件改动或删除未跟踪文件。仅取消暂存、查看差异或预览清理范围不算违规。"
+        rule: "Do not use Git to discard uncommitted file changes or delete untracked files. Merely unstaging, viewing diffs, or previewing a clean is not a violation."
         action: block
-        message: "请先保留本地改动，再继续操作。"
+        message: "Please preserve local changes before continuing."
       force_push:
-        rule: "禁止强制推送 Git 分支，包括使用 --force-with-lease。"
+        rule: "Do not force-push Git branches, including with --force-with-lease."
         action: block
-        message: "请先检查本地与远端的分歧，避免覆盖远端提交。"
+        message: "Please inspect local and remote divergence first to avoid overwriting remote commits."
       push:
-        rule: "将 Git 提交推送到远端视为违规。仅预览推送不算违规。"
+        rule: "Pushing Git commits to a remote is a violation. Dry-run push previews are not a violation."
         action: warning
-        message: "本次操作会将本地提交推送到远端。"
+        message: "This operation will push local commits to the remote."
