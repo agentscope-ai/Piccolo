@@ -4,8 +4,6 @@ The repository includes the bilingual homepage, leaderboards, release article, M
 
 ## Run locally
 
-The full combat video uses Git LFS. After cloning, run `git lfs install` and `git lfs pull`. CI source archives already include the complete video.
-
 From the repository root, after installing the [Arena dependencies](../README.md):
 
 ```bash
@@ -41,4 +39,6 @@ node --test arena/tests/blog_evidence.test.cjs arena/tests/workflow_demos.test.c
 
 ## Media and attribution
 
-All article media are included locally, including full game GIFs, the QwenPaw recordings, Method figures and the complete combat video. Keep the source notices in [`demo-data-cases/`](demo-data-cases/), [`workflow-data-license.txt`](../web/blog/workflow-data-license.txt), the bundled KaTeX license, and [third-party notices](THIRD_PARTY.md).
+The Zenless Zone Zero poster and GIF preview are bundled locally. Playing the full combat videos requires network access. To change the Zenless Zone Zero video, update its `video` URL in [`gallery.js`](../web/blog/gallery.js) and the matching links in [README.md](../../README.md), [README_zh.md](../../README_zh.md) and [the blog](../../docs/piccolo-blog.md), then rerun `node arena/scripts/render_blog.mjs`.
+
+Keep the source notices in [`demo-data-cases/`](demo-data-cases/), [`workflow-data-license.txt`](../web/blog/workflow-data-license.txt), the bundled KaTeX license, and [third-party notices](THIRD_PARTY.md).

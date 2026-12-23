@@ -3,6 +3,7 @@
 import inspect
 import logging
 import os
+import time
 from contextvars import ContextVar
 
 _MODEL = ContextVar("piccolo_initializing_model", default=None)
@@ -45,11 +46,11 @@ def configure_server(server_args, previous):
     return previous(server_args)
 
 
-def validate_request(previous, manager, obj, input_ids):
+def validate_request(previous, manager, obj, input_ids, **kwargs):
     adapter = adapter_of(manager.model_config)
     if adapter is not None:
         adapter.validate_request(manager, obj, input_ids)
-    return previous(manager, obj, input_ids)
+    return previous(manager, obj, input_ids, **kwargs)
 
 
 def validate_decisions(previous, serving, model):
@@ -64,26 +65,39 @@ def execute_warmup(server_args):
     from sglang.srt.entrypoints import http_server
 
     manager = http_server.get_global_state().tokenizer_manager
-    if http_server._wait_for_http_server(server_args) is None:
-        return False
     adapter = adapter_of(manager.model_config)
     path, payload = adapter.warmup_request(manager)
-    headers = {"Authorization": f"Bearer {server_args.api_key}"} if server_args.api_key else {}
+    api_key = http_server.get_serving().api_key
+    headers = {"Authorization": f"Bearer {api_key}"} if api_key else {}
+    verify = http_server.ssl_verify_of(server_args)
+    url = server_args.url()
     timeout = http_server.envs.SGLANG_WARMUP_TIMEOUT.get()
     try:
+        # The listener starts after the lifespan hook binds /v1/systemone.
+        # Match SGLang's readiness probe, then issue exactly one scoring request.
+        attempts = 120
+        for attempt in range(attempts):
+            try:
+                probe = requests.get(url + "/model_info", headers=headers, timeout=5, verify=verify)
+                probe.raise_for_status()
+                break
+            except requests.RequestException:
+                if attempt + 1 == attempts:
+                    raise
+                time.sleep(1)
         response = requests.post(
-            server_args.url() + path,
+            url + path,
             json=payload,
             headers=headers,
             timeout=timeout if timeout > 0 else 600,
-            verify=http_server.ssl_verify_of(server_args),
+            verify=verify,
         )
         response.raise_for_status()
     except requests.RequestException:
         logger.exception("Piccolo classification warmup failed")
         http_server.kill_process_tree(os.getpid())
         return False
-    manager.server_status = http_server.ServerStatus.Up
+    http_server._mark_server_up(server_args)
     return True
 
 

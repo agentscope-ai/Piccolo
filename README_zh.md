@@ -166,7 +166,7 @@ Piccolo 将模型优化组织为 **诊断 → 数据选择与构造 → 训练�
   </tr>
   <tr>
     <td width="50%" align="center"><a href="arena/web/playground/data/home-decision.json"><img src="assets/showcase/completed/othello.gif" width="100%" alt="黑白棋"></a></td>
-    <td width="50%" align="center"><a href="https://decisionplayground.agentscope.io/blog/assets/zenless-zone-zero.mp4"><img src="https://decisionplayground.agentscope.io/blog/assets/zenless-zone-zero.gif" width="100%" alt="绝区零战斗实录，点击播放完整视频（1:35）"></a></td>
+    <td width="50%" align="center"><a href="https://cloud.video.taobao.com/vod/koN93pGymnXExAkcLd-jG70nZH0abu65D8U9Vl0Eod8.mp4"><img src="https://decisionplayground.agentscope.io/blog/assets/zenless-zone-zero.gif" width="100%" alt="绝区零战斗实录，点击播放完整视频（1:35）"></a></td>
   </tr>
 </table>
 
@@ -195,8 +195,6 @@ Piccolo 已集成到 **[QwenPaw 主分支](https://github.com/agentscope-ai/Qwen
 Piccolo 在全注意力层使用双向 prompt attention，保留线性注意力层计算，直接读取候选 token 的 logits 并归一化，通过原生 `/v1/systemone` 返回结果，不生成回答文本。普通因果聊天接口不实现这一协议。[推理总览与请求格式](inference/README.md)。
 
 ## 本地运行 Arena
-
-完整 Blog 视频使用 Git LFS；克隆后执行 `git lfs pull`。Actions 源码包已包含全部素材。
 
 只读预览仅需 Python 3：
 
