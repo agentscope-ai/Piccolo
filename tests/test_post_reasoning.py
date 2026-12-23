@@ -345,6 +345,54 @@ def test_processor_post_reasoning_helpers_and_budget_clipping(monkeypatch):
     assert proc.decode_post_reasoning(torch.tensor([[7, 8]])) == "7,8"
 
 
+def test_sglang_stream_sends_answers_before_generation(monkeypatch):
+    output = {"text": "Blue.", "meta_info": {"finish_reason": "stop", "completion_tokens": 2}}
+    serving, calls = _make_sglang_serving(
+        monkeypatch,
+        score_rounds=[([[0.2, 0.8]], 4)] * 2,
+        generate_outputs=[output, output],
+    )
+    payload = {
+        "model": "piccolo-test",
+        "state": "The sky is blue.",
+        "questions": {
+            "q": {
+                "type": "choice",
+                "instructions": "Pick a color",
+                "criteria": {"a": "red", "b": "blue"},
+                "post_reasoning": True,
+            }
+        },
+    }
+    schema = serving.encoder.request_schema
+    plain = schema.model_validate(payload)
+    streamed = schema.model_validate({**payload, "stream": True})
+    assert plain.stream is False
+    assert streamed.stream is True
+    assert streamed.prepare().payload == plain.prepare().payload
+
+    async def check():
+        args = serving._convert_to_internal_request(streamed)
+        response = await serving._handle_streaming_request(*args, raw_request=None)
+        assert response.media_type == "text/event-stream"
+        events = response.body_iterator
+        first = await anext(events)
+        assert first.startswith(b"event: answers\ndata: ")
+        answer = json.loads(first.split(b"data: ", 1)[1])["answers"]["q"]
+        assert answer["choice"] == "b"
+        assert "post_reasoning" not in answer
+        assert not calls
+
+        final = await anext(events)
+        assert len(calls) == 1
+        assert await anext(events, None) is None
+        args = serving._convert_to_internal_request(plain)
+        expected = await serving._handle_non_streaming_request(*args, raw_request=None)
+        assert final == b"event: result\ndata: " + expected.body + b"\n\n"
+
+    asyncio.run(check())
+
+
 def test_sglang_post_reasoning_causal_multimodal_and_mixed_questions(monkeypatch):
     serving_instance, gen_calls = _make_sglang_serving(
         monkeypatch,

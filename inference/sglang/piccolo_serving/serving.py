@@ -5,9 +5,10 @@ import math
 import uuid
 from contextlib import asynccontextmanager
 
+import orjson
 import torch
 from fastapi import FastAPI, Request
-from fastapi.responses import ORJSONResponse
+from fastapi.responses import ORJSONResponse, StreamingResponse
 from fastapi.routing import APIRoute
 from sglang.srt.entrypoints.systemone.serving import (
     SystemOneServing,
@@ -150,8 +151,8 @@ class PiccoloServing(SystemOneServing):
             request.questions,
         )
 
-    async def _handle_non_streaming_request(self, adapted_request, processed, raw_request):
-        standard_questions, grounding_tasks, post_reasoning_tasks, questions = processed
+    async def _score_questions(self, adapted_request, processed, raw_request):
+        standard_questions, grounding_tasks, _, questions = processed
         temperature = (
             1.0 if self.decision_config is None else self.decision_config["temperature"]
         )
@@ -169,6 +170,40 @@ class PiccoloServing(SystemOneServing):
                 standard_questions, result.scores[:split], strict=True
             )
         }
+        return result, answers, temperature
+
+    async def _handle_non_streaming_request(self, adapted_request, processed, raw_request):
+        scored = await self._score_questions(adapted_request, processed, raw_request)
+        return await self._finish_request(processed, raw_request, *scored)
+
+    async def _handle_streaming_request(self, adapted_request, processed, raw_request):
+        result, answers, temperature = await self._score_questions(
+            adapted_request, processed, raw_request
+        )
+
+        async def events():
+            if answers:
+                initial = {"model": self.tokenizer_manager.served_model_name, "answers": answers}
+                yield b"event: answers\ndata: " + orjson.dumps(initial) + b"\n\n"
+            try:
+                response = await self._finish_request(
+                    processed, raw_request, result, answers, temperature
+                )
+            except Exception as exc:
+                error = self.create_streaming_error_response(str(exc), "InternalServerError", 500)
+                yield f"event: error\ndata: {error}\n\n"
+                return
+            yield b"event: result\ndata: " + response.body + b"\n\n"
+
+        return StreamingResponse(
+            events(),
+            media_type="text/event-stream",
+            headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+        )
+
+    async def _finish_request(self, processed, raw_request, result, answers, temperature):
+        standard_questions, grounding_tasks, post_reasoning_tasks, questions = processed
+        split = len(standard_questions)
         total_prompt_tokens = result.prompt_tokens
         total_output_tokens = 0
         if grounding_tasks:
