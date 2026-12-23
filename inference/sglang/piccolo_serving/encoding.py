@@ -7,6 +7,7 @@ from importlib import import_module
 from typing import Any
 
 import torch
+from pydantic import Field, create_model
 from transformers import AutoProcessor
 
 
@@ -70,7 +71,12 @@ class PiccoloEncoder:
         # These modules are bundled with the selected checkpoint's processor.
         package = type(self.processor).__module__.rpartition(".")[0]
         inputs = import_module(".common_inputs", package)
-        self.request_schema = inputs.SystemOneTextRequest
+        self.request_schema = create_model(
+            "SystemOneTextRequest",
+            __base__=inputs.SystemOneTextRequest,
+            # SGLang dispatches on this flag. Keep it out of the processor payload.
+            stream=(bool, Field(default=False, strict=True, exclude=True)),
+        )
         if not callable(getattr(self.request_schema, "prepare", None)):
             raise RuntimeError(export_required)
         self.grounding_types = getattr(inputs, "GROUNDING_QUESTION_TYPES", frozenset())

@@ -203,6 +203,22 @@ unchanged and adds:
   candidate token and the fixed guide prefix `"\n\n接下来分析原因："`.
 - `post_reasoning_finish_reason`: `"stop"` or `"length"`.
 
+By default, the server waits for all explanations and returns one JSON response.
+Set `"stream": true` at the request root to receive Server-Sent Events (SSE):
+
+```bash
+curl -N --fail-with-body http://127.0.0.1:18604/v1/systemone \
+  -H 'Content-Type: application/json' \
+  -d '{"model":"Piccolo","stream":true,"state":"The sky is blue.","questions":{"q":{"type":"noul","instructions":"Is the sky blue?","post_reasoning":true}}}'
+```
+
+- `answers` contains `model` and the scored `answers` for choice, noul and score
+  questions. It is sent before explanation generation or further grounding
+  rounds. Grounding-only requests skip this event.
+- `result` contains the full JSON response, including explanations, grounding
+  results and final `usage`. The stream then closes.
+- If processing fails after streaming starts, `error` replaces `result`.
+
 Decoding uses greedy generation (`temperature=0`) up to `2048` new tokens
 (clipped to the remaining context length; an error is raised if no budget
 remains), stops at `<|im_end|>` or tokenizer EOS, and adds generated tokens to
