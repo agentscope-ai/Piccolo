@@ -42,8 +42,8 @@ def main():
             if set(Path(name).parts) & {'var', '.venv', 'node_modules', '.git', 'dist'}:
                 raise ValueError('Runtime content must not be packaged: ' + name)
             data = path.read_bytes()
-            if data.startswith(b"version https://git-lfs.github.com/spec/v1\n"):
-                raise ValueError("LFS media is missing; run git lfs pull: " + name)
+            if path.suffix == '.mp4' and data[4:8] != b'ftyp':
+                raise ValueError('Missing MP4 file header: ' + name)
             info = tarfile.TarInfo('Piccolo/' + name)
             info.size = len(data)
             info.mode = 0o755 if path.stat().st_mode & 0o111 else 0o644

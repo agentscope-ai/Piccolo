@@ -48,7 +48,7 @@ def main():
                 checks.append({'width': width, 'language': language, 'workflow_cases': 12})
                 page.close()
         context = browser.new_context()
-        response = context.request.get(args.url.rstrip('/') + '/blog/assets/zenless-zone-zero.mp4', headers={'Range': 'bytes=0-63'})
+        response = context.request.get(args.url.rstrip('/') + '/blog/assets/piccolo-evolution-source.mp4', headers={'Range': 'bytes=0-63'})
         assert response.status == 206
         assert len(response.body()) == 64
         assert not errors, errors
