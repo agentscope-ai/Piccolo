@@ -1,6 +1,6 @@
 # Deploy Piccolo with Docker
 
-Build the image from the Piccolo repository root with Docker BuildKit. The image is based on SGLang v0.5.22, installs the [Piccolo plugin](../inference/sglang/README.md), and downloads pinned PP-OCRv5 weights from Hugging Face during the build. Mount the main checkpoint when starting the container.
+Build the image from the Piccolo repository root with Docker BuildKit. The image is based on SGLang v1.0.1, installs the [Piccolo plugin](../inference/sglang/README.md), and downloads pinned PP-OCRv5 weights from Hugging Face during the build. Mount the main checkpoint when starting the container.
 
 ```bash
 docker build -f docker/Dockerfile -t piccolo:sglang .
@@ -26,7 +26,9 @@ docker run --rm --gpus all --ipc=host \
 
 The defaults are one GPU, BF16, a 32768-token context, and a 0.80 static memory fraction. OCR is enabled by default and runs on the CPU. The checkpoint processor must support `load_ocr`. Disable OCR with `-e PICCOLO_OCR_ENABLED=0`, or run OCR on a GPU with `-e PICCOLO_OCR_DEVICE=cuda:0`.
 
-Append native SGLang arguments after the image name. This example uses four-way tensor parallelism and enables an API key. Set `API_KEY` on the host first.
+Append native SGLang arguments after the image name. PiccoloLoop requires TP=PP=1.
+The following four-GPU example applies to ordinary Piccolo checkpoints only.
+Set `API_KEY` on the host first.
 
 ```bash
 docker run --rm --gpus 4 --ipc=host \

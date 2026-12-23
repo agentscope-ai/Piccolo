@@ -35,7 +35,7 @@ def _pack_decision(item):
 
 
 def download_image(url):
-    from sglang.srt.utils import CLIENT_MEDIA_EXCEPTIONS, download_remote_media
+    from sglang.srt.multimodal.media_io import CLIENT_MEDIA_EXCEPTIONS, download_remote_media
 
     try:
         return download_remote_media(url, timeout=float(os.getenv("REQUEST_TIMEOUT", "3")))
@@ -66,7 +66,7 @@ class PiccoloEncoder:
         self.prepare_grounding = getattr(inputs, "prepare_grounding", None)
         self.load_request_images = import_module(".piccolo_images", package).load_request_images
         self.processor.max_length = min(
-            self.processor.max_length, manager.context_len, manager.max_req_input_len
+            self.processor.max_length, manager.model_config.context_len, manager.max_req_input_len
         )
         self.lock = threading.Lock()
         self.ocr = None
