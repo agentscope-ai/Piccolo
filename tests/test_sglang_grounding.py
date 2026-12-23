@@ -234,10 +234,12 @@ def test_point_and_box_multi_round_batching(monkeypatch):
     assert list(body["answers"]) == ["mug", "mug-box"]
     assert body["answers"]["mug"] == {
         "type": "point",
+        "confidence": None,
         "point": {"x": pytest.approx(0.5), "y": pytest.approx(0.5)},
     }
     assert body["answers"]["mug-box"] == {
         "type": "box",
+        "confidence": None,
         "box": {
             "left": pytest.approx(2 / 9),
             "right": pytest.approx(1 / 3),
@@ -287,6 +289,7 @@ def test_mixed_standard_and_grounding_preserves_order_and_skips_grid_ocr(monkeyp
     assert list(body["answers"]) == ["mug", "has-mug"]
     assert body["answers"]["mug"] == {
         "type": "point",
+        "confidence": None,
         "point": {"x": pytest.approx(0.5), "y": pytest.approx(0.5)},
     }
     assert body["answers"]["has-mug"] == {"type": "noul", "noul": pytest.approx(0.8)}
@@ -332,11 +335,13 @@ def test_grounding_not_found_and_ambiguous(monkeypatch):
 
     assert body["answers"]["missing"] == {
         "type": "point",
+        "confidence": None,
         "point": None,
         "status": "not_found",
     }
     assert body["answers"]["unclear"] == {
         "type": "box",
+        "confidence": None,
         "box": None,
         "status": "ambiguous",
     }
@@ -512,10 +517,12 @@ def test_fastapi_route_binding_and_openapi_schema(monkeypatch):
     body = response.json()
     assert body["answers"]["mug"] == {
         "type": "point",
+        "confidence": None,
         "point": {"x": pytest.approx(0.5), "y": pytest.approx(0.5)},
     }
     assert body["answers"]["mug-box"] == {
         "type": "box",
+        "confidence": None,
         "box": {"top": 0.0, "bottom": 1.0, "left": 0.0, "right": 1.0},
     }
     assert body["usage"] == {"input_tokens": 170, "output_tokens": 0}

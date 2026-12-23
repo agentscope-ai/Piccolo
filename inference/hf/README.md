@@ -142,6 +142,7 @@ edges of that region, so it may include nearby squares or only part of the head.
 | `point` | Center as normalized `[x, y]`, measured from the top left of the original image |
 | `point_px` | `[x, y]` in original pixels, rounded down |
 | `box` | Normalized BBox bounds `{top, bottom, left, right}` |
+| `confidence` | Always `None`. |
 | `stop_reason` | Why the search ended |
 | `path` | Each choice with the preceding region in pixels and its normalized center |
 

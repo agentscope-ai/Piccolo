@@ -116,13 +116,15 @@ JSON
 {
   "model": "Piccolo",
   "answers": {
-    "head_point": {"type": "point", "point": {"x": 0.351852, "y": 0.388889}}
+    "head_point": {"type": "point", "point": {"x": 0.351852, "y": 0.388889}, "confidence": null}
   },
   "usage": {"input_tokens": 4100, "output_tokens": 0}
 }
 ```
 
-### BBox
+> point and box answers always include `"confidence": null`.
+
+### Box
 
 ```bash
 curl --fail-with-body http://127.0.0.1:18604/v1/systemone \
@@ -144,11 +146,13 @@ JSON
 {
   "model": "Piccolo",
   "answers": {
-    "head_bbox": {"type": "box", "box": {"top": 0.370370, "bottom": 0.407407, "left": 0.333333, "right": 0.370370}}
+    "head_bbox": {"type": "box", "box": {"top": 0.370370, "bottom": 0.407407, "left": 0.333333, "right": 0.370370}, "confidence": null}
   },
   "usage": {"input_tokens": 4100, "output_tokens": 0}
 }
 ```
+
+> point and box answers always include `"confidence": null`.
 
 ### Python client
 
@@ -175,8 +179,8 @@ the following entries can appear under `answers`:
 
 ```json
 {
-  "head_point": {"type": "point", "point": null, "status": "not_found"},
-  "head_bbox": {"type": "box", "box": null, "status": "ambiguous"}
+  "head_point": {"type": "point", "point": null, "status": "not_found", "confidence": null},
+  "head_bbox": {"type": "box", "box": null, "status": "ambiguous", "confidence": null}
 }
 ```
 

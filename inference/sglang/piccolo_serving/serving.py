@@ -72,7 +72,7 @@ def grounding_answer(task):
             raise RuntimeError(
                 f"question {task.question_id!r} returned invalid status {status!r}"
             )
-        return {"type": task.kind, task.kind: None, "status": status}
+        return {"type": task.kind, task.kind: None, "status": status, "confidence": None}
     if task.kind == "point":
         point = result.get("point")
         if not point or len(point) != 2 or not all(math.isfinite(v) for v in point):
@@ -80,6 +80,7 @@ def grounding_answer(task):
         return {
             "type": "point",
             "point": {"x": float(point[0]), "y": float(point[1])},
+            "confidence": None,
         }
     box = result.get("box")
     keys = ("top", "bottom", "left", "right")
@@ -87,7 +88,7 @@ def grounding_answer(task):
         key not in box or not math.isfinite(box[key]) for key in keys
     ):
         raise RuntimeError(f"question {task.question_id!r} produced invalid box")
-    return {"type": "box", "box": {key: float(box[key]) for key in keys}}
+    return {"type": "box", "box": {key: float(box[key]) for key in keys}, "confidence": None}
 
 
 class PiccoloServing(SystemOneServing):

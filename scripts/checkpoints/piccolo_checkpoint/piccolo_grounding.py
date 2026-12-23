@@ -163,6 +163,7 @@ class AdaptiveGrid:
     def _finish(self, status, reason):
         self.result = {
             "status": status,
+            "confidence": None,
             "point": self._point() if status == "found" else None,
             "point_px": [floor(v) for v in self._center()] if status == "found" else None,
             "box": self._box() if status == "found" else None,
