@@ -6,9 +6,16 @@ from io import BytesIO
 from PIL import Image
 
 
+POST_REASONING_RID_PREFIX = "piccolo-post-reasoning-"
+
+
 class PiccoloAdapter:
     def __init__(self, model_config):
+        self._model_config = model_config
         self._configure_model(model_config)
+
+    def supports_post_reasoning(self) -> bool:
+        return bool(getattr(self._model_config.hf_text_config, "is_causal", False))
 
     def _configure_model(self, model_config):
         # SGLang's config supplies hybrid-layer and cache properties used by its
@@ -43,6 +50,28 @@ class PiccoloAdapter:
         from sglang.srt.runtime_context import get_schedule
 
         health = isinstance(obj.rid, str) and obj.rid.startswith(HEALTH_CHECK_RID_PREFIX)
+        post_reasoning = (
+            self.supports_post_reasoning()
+            and isinstance(obj.rid, str)
+            and obj.rid.startswith(POST_REASONING_RID_PREFIX)
+        )
+        if post_reasoning:
+            max_new_tokens = (
+                obj.sampling_params.get("max_new_tokens")
+                if isinstance(obj, GenerateReqInput)
+                else None
+            )
+            if (
+                not isinstance(obj, GenerateReqInput)
+                or type(max_new_tokens) is not int
+                or max_new_tokens <= 0
+            ):
+                raise ValueError("Piccolo post reasoning requires a positive max_new_tokens")
+            if len(input_ids) > min(manager.max_req_input_len, get_schedule().max_prefill_tokens):
+                raise ValueError("Piccolo prompt must fit in one complete prefill")
+            if len(input_ids) + max_new_tokens > manager.context_len:
+                raise ValueError("Piccolo post reasoning exceeds context_len")
+            return
         if not health and (
             not isinstance(obj, GenerateReqInput)
             or obj.sampling_params.get("max_new_tokens") != 0

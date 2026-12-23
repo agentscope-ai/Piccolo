@@ -184,6 +184,52 @@ the following entries can appear under `answers`:
 }
 ```
 
+### Rational
+
+For `choice`, `noul`, and `score` questions (not `point` or `box`), set
+`"post_reasoning": true` on individual questions to generate a greedy explanation
+after candidate scoring:
+
+```bash
+curl --fail-with-body http://127.0.0.1:18604/v1/systemone \
+  -H 'Content-Type: application/json' \
+  -d '{"model":"Piccolo","state":"The sky is blue.","questions":{"q":{"type":"noul","instructions":"Is the sky blue?","post_reasoning":true}}}'
+```
+
+When enabled on a question, `answers[qid]` keeps its original scoring fields
+unchanged and adds:
+
+- `post_reasoning`: decoded explanation text conditioned on the winning
+  candidate token and the fixed guide prefix `"\n\n接下来分析原因："`.
+- `post_reasoning_finish_reason`: `"stop"` or `"length"`.
+
+By default, the server waits for all explanations and returns one JSON response.
+Set `"stream": true` at the request root to receive Server-Sent Events (SSE):
+
+```bash
+curl -N --fail-with-body http://127.0.0.1:18604/v1/systemone \
+  -H 'Content-Type: application/json' \
+  -d '{"model":"Piccolo","stream":true,"state":"The sky is blue.","questions":{"q":{"type":"noul","instructions":"Is the sky blue?","post_reasoning":true}}}'
+```
+
+- `answers` contains `model` and the scored `answers` for choice, noul and score
+  questions. It is sent before explanation generation or further grounding
+  rounds. Grounding-only requests skip this event.
+- `result` contains the full JSON response, including explanations, grounding
+  results and final `usage`. The stream then closes.
+- If processing fails after streaming starts, `error` replaces `result`.
+
+Decoding uses greedy generation (`temperature=0`) up to `2048` new tokens
+(clipped to the remaining context length; an error is raised if no budget
+remains), stops at `<|im_end|>` or tokenizer EOS, and adds generated tokens to
+`usage.output_tokens`.
+
+In SGLang, `post_reasoning` requires a **causal non-loop Piccolo checkpoint**
+(`model_type="piccolo_qwen3_5"` with `text_config.is_causal=true`) exported with
+the current checkpoint tools. Bidirectional (`is_causal=false`) and `PiccoloLoop`
+checkpoints reject requests with `post_reasoning: true` in SGLang (use HF
+inference for bidirectional or loop post reasoning).
+
 ## Runtime constraints
 
 The plugin adapts only explicitly tagged Piccolo and PiccoloLoop checkpoints;
