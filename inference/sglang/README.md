@@ -75,21 +75,110 @@ Responses contain `model`, `answers` and `usage`. Answers are keyed by question 
 | `point` | `point` (`{x, y}` normalized to `[0, 1]`), or `point: null` with `status` (`not_found` / `ambiguous`) |
 | `box` | `box` (`{top, bottom, left, right}` normalized to `[0, 1]`), or `box: null` with `status` (`not_found` / `ambiguous`) |
 
-`point` and `box` questions reuse the checkpoint's `AdaptiveGrid` 3x3 localization
-loop (up to 8 candidate-scoring rounds per question, batched across active
-questions in the same request). Both require a checkpoint exported with
-`adaptive_grid` support and at least one JSON image asset (`url` or
-`data_base64`). When multiple images are present, each grounding question binds
-an image in order of explicit `asset` field, first asset ID referenced in
-`instructions`, or first asset ID referenced in `state`. If `state` is an object
-containing `prior_actions` or `history`, those fields are forwarded to
-`AdaptiveGrid`. `box` returns the normalized bounds of the final `AdaptiveGrid`
-search region.
+## choice, noul, and score
 
-Candidate scoring generates no answer tokens, so `usage.output_tokens` is 0;
-`usage.input_tokens` sums `prompt_tokens` across all scoring rounds in the request.
-Image I/O happens outside the shared processor lock, preventing slow downloads
-from blocking other requests' encoding.
+For `choice`, `noul`, and `score`, use the question formats and examples following Jev API schema. Send the request to `/v1/systemone` with `model` set to your served model name.
+
+## point and box
+
+Describe what you want to find in an image. Piccolo locates the target and
+returns its position as a **Point** or its estimated bounds as a **BBox**.
+
+For example, given [this screenshot](../../assets/showcase/snake.png) and
+the instruction “Locate the snake's head”:
+
+- **Point** gives the `(x, y)` coordinates of the snake's head.
+- **BBox** gives the top, bottom, left and right edges of a rectangle around the predicted location.
+
+Use a vision checkpoint with AdaptiveGrid support. Set `"type": "point"` for
+a Point or `"type": "box"` for a BBox. Describe the target in `instructions`
+and omit `criteria`. To get both, send two questions in the same request.
+
+### Point
+
+```bash
+curl --fail-with-body http://127.0.0.1:18604/v1/systemone \
+  -H 'Content-Type: application/json' --data-binary @- <<JSON
+{
+  "model": "Piccolo",
+  "state": {"image": "screen_1"},
+  "assets": {
+    "screen_1": {"type": "image", "format": "png", "data_base64": "$(base64 < assets/showcase/snake.png | tr -d '\r\n')"}
+  },
+  "questions": {
+    "head_point": {"type": "point", "asset": "screen_1", "instructions": "Locate the snake's head."}
+  }
+}
+JSON
+```
+
+```json
+{
+  "model": "Piccolo",
+  "answers": {
+    "head_point": {"type": "point", "point": {"x": 0.351852, "y": 0.388889}}
+  },
+  "usage": {"input_tokens": 4100, "output_tokens": 0}
+}
+```
+
+### BBox
+
+```bash
+curl --fail-with-body http://127.0.0.1:18604/v1/systemone \
+  -H 'Content-Type: application/json' --data-binary @- <<JSON
+{
+  "model": "Piccolo",
+  "state": {"image": "screen_1"},
+  "assets": {
+    "screen_1": {"type": "image", "format": "png", "data_base64": "$(base64 < assets/showcase/snake.png | tr -d '\r\n')"}
+  },
+  "questions": {
+    "head_bbox": {"type": "box", "asset": "screen_1", "instructions": "Locate the snake's head."}
+  }
+}
+JSON
+```
+
+```json
+{
+  "model": "Piccolo",
+  "answers": {
+    "head_bbox": {"type": "box", "box": {"top": 0.370370, "bottom": 0.407407, "left": 0.333333, "right": 0.370370}}
+  },
+  "usage": {"input_tokens": 4100, "output_tokens": 0}
+}
+```
+
+### Python client
+
+[example_point_bbox.py](example_point_bbox.py) sends the mixed request, prints
+the response and saves `sglang_point_bbox.png` if either search succeeds.
+A red ring marks the Point and a blue rectangle shows the BBox.
+
+```bash
+python -m pip install httpx Pillow
+python inference/sglang/example_point_bbox.py
+```
+
+### Interpret the response
+
+The Point is the center of the final search region. The BBox follows the
+edges of that region, so it may include nearby squares or only part of the head.
+
+Coordinates start at the top left of the original image. Multiply `x`, `left`
+and `right` by its width, and `y`, `top` and `bottom` by its height to get pixels.
+
+Check each answer independently. A successful answer contains coordinates.
+Otherwise the requested field is `null` and `status` explains why. For example,
+the following entries can appear under `answers`:
+
+```json
+{
+  "head_point": {"type": "point", "point": null, "status": "not_found"},
+  "head_bbox": {"type": "box", "box": null, "status": "ambiguous"}
+}
+```
 
 ## Runtime constraints
 

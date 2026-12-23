@@ -62,6 +62,10 @@ HF requests contain `state`, the complete `questions` mapping and optional image
 | `choice` | Mapping from option keys to descriptions | Score and normalize over the candidates |
 | `noul` | Optional `true` / `false` descriptions | Estimate the probability that a proposition is true |
 | `score` | Ordered list of level descriptions, from lowest to highest | Score the ordered levels |
+| `point` | Omit | Locate the center of the final search region |
+| `box` | Omit | Return the bounds of the final search region |
+
+> For `point` and `box`, see [HF](hf/README.md#point-and-bbox) or [SGLang](sglang/README.md#point-and-box) for details.
 
 Images are referenced by asset ID from the state, questions or candidate fields.
 Following [Jev reference semantics](https://docs.typesafe.ai/images#references),

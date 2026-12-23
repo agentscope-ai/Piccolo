@@ -86,6 +86,70 @@ This policy also applies to PiccoloLoop.
 HF `noul` probabilities use false, true order. The model does not generate answer
 tokens, and the checkpoint's processor rejects prompts exceeding its context limit.
 
+## Point and BBox
+
+Describe what you want to find in an image. Piccolo locates the target and
+returns its position as a **Point** or its estimated bounds as a **BBox**.
+
+For example, given [this screenshot](../../assets/showcase/snake.png) and
+the instruction “Locate the snake's head”:
+
+- **Point** gives the `(x, y)` coordinates of the snake's head.
+- **BBox** gives the top, bottom, left and right edges of a rectangle around the predicted location.
+
+### Run the example
+
+One HF search returns both the Point and the BBox.
+Set `model_path` in [example_point_bbox.py](example_point_bbox.py) and run
+from the repository root:
+
+```bash
+python inference/hf/example_point_bbox.py
+```
+
+The script prints the result and, on success, saves `hf_point_bbox.png` with a red
+ring around the Point and a blue rectangle for the BBox. Change `image_path`
+and `instruction` to search your own screenshot.
+
+### Locate a target in your own code
+
+With the model and processor loaded as in
+[example.py](example.py), replace the `encode_request()` loop with:
+
+```python
+from PIL import Image
+
+with Image.open("assets/showcase/snake.png") as image:
+    grid = processor.adaptive_grid(image, "Locate the snake's head.")
+
+with torch.inference_mode():
+    while not grid.done:
+        item = grid.encode()
+        output = model(**item.inputs.to(model.device))
+        grid.step(output.probabilities)
+
+print(grid.result)
+```
+
+### Interpret the result
+
+The Point is the center of the final search region. The BBox follows the
+edges of that region, so it may include nearby squares or only part of the head.
+
+| `grid.result` field | Meaning |
+| --- | --- |
+| `status` | `found`, `not_found` or `ambiguous`. The latter two set all three coordinate fields to `None`. |
+| `point` | Center as normalized `[x, y]`, measured from the top left of the original image |
+| `point_px` | `[x, y]` in original pixels, rounded down |
+| `box` | Normalized BBox bounds `{top, bottom, left, right}` |
+| `stop_reason` | Why the search ended |
+| `path` | Each choice with the preceding region in pixels and its normalized center |
+
+Check `stop_reason` before using a `found` result. Only `click_center` means
+the model accepted the center. At `max_rounds` (eight decisions) or
+`pixel_resolution` (both dimensions at most one pixel), the search returns
+the center of the last selected cell as an estimate.
+
 ## PiccoloLoop
 
 PiccoloLoop uses the same calls as Piccolo, without a separate profile or extra
