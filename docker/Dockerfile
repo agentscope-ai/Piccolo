@@ -21,12 +21,13 @@ PY
 WORKDIR /opt/piccolo
 COPY inference/sglang/pyproject.toml ./
 COPY inference/sglang/piccolo_serving/ ./piccolo_serving/
-# SGLang v0.5.22 already includes all plugin dependencies except pyclipper.
+# Reuse the runtime image's CUDA and Python dependencies.
 RUN pip install --no-cache-dir --no-deps --target /opt/plugin . 'pyclipper>=1.3'
 
-FROM lmsysorg/sglang:v0.5.22
+FROM lmsysorg/sglang:v1.0.1
 COPY --link --from=builder /opt/ocr/ /opt/ocr/
 COPY --link --from=builder /opt/plugin/ /opt/sglang/lib/python3.12/site-packages/
+RUN python3 -c "import cv2, pyclipper, piccolo_serving"
 ENV SGLANG_PLUGINS=piccolo TOKENIZERS_PARALLELISM=false \
     PICCOLO_OCR_ENABLED=1 \
     PICCOLO_OCR_DET_MODEL=/opt/ocr/det \

@@ -283,12 +283,6 @@
       "bytes": 2016703,
       "sha256": "4fd7f1ceb6bfbf71a95a22489301c5b680c0fd18970a284285dafaee058314b0",
       "public_url": "https://decisionplayground.agentscope.io/blog/assets/zenless-zone-zero.gif"
-    },
-    {
-      "path": "web/blog/assets/zenless-zone-zero.mp4",
-      "bytes": 30362507,
-      "sha256": "0e419f848ffbbd615f765738cef7926e822b2619f943a17c5149e29c0eeb155f",
-      "public_url": "https://decisionplayground.agentscope.io/blog/assets/zenless-zone-zero.mp4"
     }
   ]
 }

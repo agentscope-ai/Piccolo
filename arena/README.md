@@ -9,7 +9,7 @@ Piccolo Arena brings together interactive games, model connections, leaderboards
 
 ## Run locally
 
-Requirements: Python 3.12 and Node.js 22. Run `git lfs pull` after cloning to download the complete article video. From this directory:
+Requirements: Python 3.12 and Node.js 22. From this directory:
 
 ```bash
 python3.12 -m venv .venv

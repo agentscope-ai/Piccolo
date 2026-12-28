@@ -164,7 +164,7 @@ Nine archived game replays show successive actions, with candidate probabilities
   </tr>
   <tr>
     <td width="50%" align="center"><a href="arena/web/playground/data/home-decision.json"><img src="assets/showcase/completed/othello.gif" width="100%" alt="Othello"></a></td>
-    <td width="50%" align="center"><a href="https://decisionplayground.agentscope.io/blog/assets/zenless-zone-zero.mp4"><img src="https://decisionplayground.agentscope.io/blog/assets/zenless-zone-zero.gif" width="100%" alt="Zenless Zone Zero combat recording · play full video (1:35)"></a></td>
+    <td width="50%" align="center"><a href="https://cloud.video.taobao.com/vod/koN93pGymnXExAkcLd-jG70nZH0abu65D8U9Vl0Eod8.mp4"><img src="https://decisionplayground.agentscope.io/blog/assets/zenless-zone-zero.gif" width="100%" alt="Zenless Zone Zero combat recording · play full video (1:35)"></a></td>
   </tr>
 </table>
 
@@ -193,8 +193,6 @@ Starting the model does not enable these features. The managed local runtime ser
 Piccolo reads candidate-token logits directly with bidirectional prompt attention in full-attention layers and unchanged linear attention. It generates no answer text. The native `/v1/systemone` endpoint returns structured results. Stock causal chat completion does not implement this contract. [Inference overview and request format](inference/README.md).
 
 ## Run the Arena
-
-The complete blog video uses Git LFS; run `git lfs pull` after cloning. Source archives from Actions include all media.
 
 For a static preview, Python 3 is sufficient:
 

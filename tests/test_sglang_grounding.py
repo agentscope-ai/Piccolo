@@ -162,7 +162,7 @@ def _make_serving(monkeypatch, *, processor=None, score_rounds=None):
     manager = SimpleNamespace(
         model_path="/fake/piccolo",
         served_model_name="piccolo-test",
-        context_len=32768,
+        model_config=SimpleNamespace(context_len=32768),
         max_req_input_len=32768,
     )
     chat_serving = SimpleNamespace(tokenizer_manager=manager, decision_config=None)

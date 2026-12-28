@@ -8,8 +8,8 @@ Piccolo and PiccoloLoop share the same interface. See the overview for common
 
 ## Installation and startup
 
-Prepare a compatible SGLang runtime with native SystemOne candidate scoring,
-processor-output multimodal inputs and bidirectional Qwen3.5 full attention.
+Install the plugin in a Python 3.12 environment on a CUDA host. The package
+pins SGLang 1.0.1 and Transformers 5.19.0.
 For both Piccolo and PiccoloLoop, the plugin reads `text_config.is_causal`
 from the checkpoint. Set it to `true` for causal full attention. If it is
 `false` or absent, full attention is bidirectional. GDN remains causal.

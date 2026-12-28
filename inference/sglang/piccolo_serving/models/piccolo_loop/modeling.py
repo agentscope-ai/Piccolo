@@ -15,11 +15,10 @@ from .execution import execution_segments, mix_hidden
 def reset_gdn_state(layer_index):
     """Depth recurrence is independent of the previous sequence scan."""
     backend = get_attn_backend().linear_attn_backend
-    pool = backend.req_to_token_pool
     indices = backend.forward_metadata.mamba_cache_indices.long()
     if not bool((indices >= 0).all()):
         raise ValueError("PiccoloLoop requires valid full-prefill GDN state slots")
-    cache = pool.mamba2_layer_cache(layer_index)
+    cache = backend.state_layer_cache(layer_index)
     cache.temporal.index_fill_(0, indices, 0)
     for state in cache.conv:
         state.index_fill_(0, indices, 0)

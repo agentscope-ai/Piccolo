@@ -38,7 +38,7 @@ Two additional showcases come from agent and data workflows. One records QwenPaw
   </tr>
   <tr>
     <td width="50%" align="center"><img src="../assets/showcase/completed/othello.gif" width="100%" alt="Othello"></td>
-    <td width="50%" align="center"><a href="https://decisionplayground.agentscope.io/blog/assets/zenless-zone-zero.mp4"><img src="https://decisionplayground.agentscope.io/blog/assets/zenless-zone-zero.gif" width="100%" alt="Zenless Zone Zero combat recording; click to play the full video (1:35)"></a></td>
+    <td width="50%" align="center"><a href="https://cloud.video.taobao.com/vod/koN93pGymnXExAkcLd-jG70nZH0abu65D8U9Vl0Eod8.mp4"><img src="https://decisionplayground.agentscope.io/blog/assets/zenless-zone-zero.gif" width="100%" alt="Zenless Zone Zero combat recording; click to play the full video (1:35)"></a></td>
   </tr>
   <tr>
     <td width="50%" align="center"><a href="https://decisionplayground.agentscope.io/piccolo.html#qwenpaw-showcase"><img src="https://decisionplayground.agentscope.io/blog/assets/qwenpaw-audit-zh.gif?v=19d7942e9cc6" width="100%" alt="QwenPaw recording showing Piccolo approving two read-only operations, flagging overwrite risk, and the operator denying the write"></a></td>
