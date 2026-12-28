@@ -69,7 +69,7 @@ class PiccoloAdapter:
                 raise ValueError("Piccolo post reasoning requires a positive max_new_tokens")
             if len(input_ids) > min(manager.max_req_input_len, get_schedule().max_prefill_tokens):
                 raise ValueError("Piccolo prompt must fit in one complete prefill")
-            if len(input_ids) + max_new_tokens > manager.context_len:
+            if len(input_ids) + max_new_tokens > manager.model_config.context_len:
                 raise ValueError("Piccolo post reasoning exceeds context_len")
             return
         if not health and (

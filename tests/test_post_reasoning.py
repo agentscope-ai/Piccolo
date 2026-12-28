@@ -200,6 +200,7 @@ def _make_sglang_serving(
 
     fake_processor = processor or _make_fake_processor(monkeypatch, max_length=context_len)
     model_config = SimpleNamespace(
+        context_len=context_len,
         hf_config=SimpleNamespace(
             model_type="piccolo_qwen3_5_loop" if loop else "piccolo_qwen3_5"
         ),
@@ -216,7 +217,6 @@ def _make_sglang_serving(
     manager = SimpleNamespace(
         model_path="/fake/piccolo",
         served_model_name="piccolo-test",
-        context_len=context_len,
         max_req_input_len=context_len,
         model_config=model_config,
         generate_request=fake_generate_request,
@@ -556,7 +556,7 @@ def test_sglang_adapter_validate_request_allows_only_internal_causal_post_reason
     )
     from piccolo_serving.models.piccolo_loop.adapter import PiccoloLoopAdapter
 
-    manager = SimpleNamespace(context_len=64, max_req_input_len=64)
+    manager = SimpleNamespace(model_config=SimpleNamespace(context_len=64), max_req_input_len=64)
 
     def _adapter(cls, is_causal):
         adapter = object.__new__(cls)
