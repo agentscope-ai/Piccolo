@@ -18,7 +18,7 @@ from sglang.srt.entrypoints.systemone.serving import (
 )
 
 from .encoding import PiccoloEncoder
-from .models.piccolo.adapter import POST_REASONING_RID_PREFIX
+from .models.piccolo.adapter import RATIONALE_RID_PREFIX
 from .plugin import adapter_of
 
 
@@ -102,7 +102,7 @@ def _normalize_finish_reason(raw_reason, question_id: str) -> str:
     if reason == "length":
         return "length"
     raise RuntimeError(
-        f"question {question_id!r} post reasoning ended with invalid finish reason {raw_reason!r}"
+        f"question {question_id!r} rationale ended with invalid finish reason {raw_reason!r}"
     )
 
 
@@ -111,11 +111,11 @@ class PiccoloServing(SystemOneServing):
         super().__init__(chat_serving)
         self.encoder = PiccoloEncoder(self.tokenizer_manager)
 
-    def _supports_post_reasoning(self) -> bool:
+    def _supports_rationale(self) -> bool:
         model_config = getattr(self.tokenizer_manager, "model_config", None)
         adapter = adapter_of(model_config)
         if adapter is not None:
-            return adapter.supports_post_reasoning()
+            return adapter.supports_rationale()
         if model_config is None:
             return False
         hf_config = getattr(model_config, "hf_config", None)
@@ -127,27 +127,27 @@ class PiccoloServing(SystemOneServing):
     def _validate_request(self, request):
         if request.model != self.tokenizer_manager.served_model_name:
             return "Unknown served model"
-        if any(getattr(question, "post_reasoning", False) for question in request.questions.values()):
-            if not self._supports_post_reasoning():
+        if any(getattr(question, "rationale", False) for question in request.questions.values()):
+            if not self._supports_rationale():
                 return (
-                    "Post reasoning in SGLang requires a causal non-loop Piccolo checkpoint "
+                    "Rationale in SGLang requires a causal non-loop Piccolo checkpoint "
                     "(text_config.is_causal=true)"
                 )
             if (
-                self.encoder.post_reasoning_guide_ids is None
-                or self.encoder.post_reasoning_stop_token_ids is None
+                self.encoder.rationale_guide_ids is None
+                or self.encoder.rationale_stop_token_ids is None
             ):
-                return "Post reasoning requires a checkpoint exported with post reasoning support"
+                return "Use a checkpoint exported with rationale support"
         return None
 
     def _convert_to_internal_request(self, request, raw_request=None):
-        encoded, standard_questions, grounding_tasks, post_reasoning_tasks = (
+        encoded, standard_questions, grounding_tasks, rationale_tasks = (
             self.encoder.encode_request(request)
         )
         return encoded, (
             standard_questions,
             grounding_tasks,
-            post_reasoning_tasks,
+            rationale_tasks,
             request.questions,
         )
 
@@ -202,7 +202,7 @@ class PiccoloServing(SystemOneServing):
         )
 
     async def _finish_request(self, processed, raw_request, result, answers, temperature):
-        standard_questions, grounding_tasks, post_reasoning_tasks, questions = processed
+        standard_questions, grounding_tasks, rationale_tasks, questions = processed
         split = len(standard_questions)
         total_prompt_tokens = result.prompt_tokens
         total_output_tokens = 0
@@ -212,15 +212,15 @@ class PiccoloServing(SystemOneServing):
             )
             answers.update(grounding_answers)
             total_prompt_tokens += extra_tokens
-        if post_reasoning_tasks:
-            reasoning_results, extra_input_tokens, extra_output_tokens = (
-                await self._run_post_reasoning(
-                    post_reasoning_tasks, result.scores[:split], raw_request
+        if rationale_tasks:
+            rationale_results, extra_input_tokens, extra_output_tokens = (
+                await self._run_rationale(
+                    rationale_tasks, result.scores[:split], raw_request
                 )
             )
-            for question_id, (text, finish_reason) in reasoning_results.items():
-                answers[question_id]["post_reasoning"] = text
-                answers[question_id]["post_reasoning_finish_reason"] = finish_reason
+            for question_id, (text, finish_reason) in rationale_results.items():
+                answers[question_id]["rationale"] = text
+                answers[question_id]["rationale_finish_reason"] = finish_reason
             total_prompt_tokens += extra_input_tokens
             total_output_tokens += extra_output_tokens
 
@@ -235,37 +235,37 @@ class PiccoloServing(SystemOneServing):
             }
         )
 
-    async def _generate_one_post_reasoning(self, task, selected_index, raw_request):
+    async def _generate_one_rationale(self, task, selected_index, raw_request):
         from sglang.srt.managers.io_struct import GenerateReqInput
 
-        full_ids, full_media = self.encoder.build_post_reasoning_input(task, selected_index)
+        full_ids, full_media = self.encoder.build_rationale_input(task, selected_index)
         gen_request = GenerateReqInput(
             input_ids=full_ids,
             image_data=full_media or None,
             sampling_params={
                 "temperature": 0.0,
                 "max_new_tokens": task.max_new_tokens,
-                "stop_token_ids": self.encoder.post_reasoning_stop_token_ids,
+                "stop_token_ids": self.encoder.rationale_stop_token_ids,
                 "skip_special_tokens": True,
             },
-            rid=f"{POST_REASONING_RID_PREFIX}{uuid.uuid4().hex}",
+            rid=f"{RATIONALE_RID_PREFIX}{uuid.uuid4().hex}",
             stream=False,
         )
         final = None
         async for chunk in self.tokenizer_manager.generate_request(gen_request, raw_request):
             final = chunk
         if not isinstance(final, dict):
-            raise RuntimeError(f"question {task.question_id!r} post reasoning returned no output")
+            raise RuntimeError(f"question {task.question_id!r} rationale returned no output")
         text = final.get("text")
         if not isinstance(text, str):
-            raise RuntimeError(f"question {task.question_id!r} post reasoning returned invalid text")
+            raise RuntimeError(f"question {task.question_id!r} rationale returned invalid text")
         meta = final.get("meta_info") or {}
         finish_reason = _normalize_finish_reason(meta.get("finish_reason"), task.question_id)
         prompt_tokens = int(meta.get("prompt_tokens", len(full_ids)))
         completion_tokens = int(meta.get("completion_tokens", 0))
         return task.question_id, text, finish_reason, prompt_tokens, completion_tokens
 
-    async def _run_post_reasoning(self, tasks, standard_scores, raw_request):
+    async def _run_rationale(self, tasks, standard_scores, raw_request):
         selected_indices = []
         for task in tasks:
             probabilities = standard_scores[task.score_index]
@@ -274,7 +274,7 @@ class PiccoloServing(SystemOneServing):
             selected_indices.append(max(range(len(probabilities)), key=probabilities.__getitem__))
         outputs = await asyncio.gather(
             *(
-                self._generate_one_post_reasoning(task, selected_index, raw_request)
+                self._generate_one_rationale(task, selected_index, raw_request)
                 for task, selected_index in zip(tasks, selected_indices, strict=True)
             )
         )

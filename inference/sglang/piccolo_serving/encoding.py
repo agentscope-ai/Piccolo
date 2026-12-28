@@ -20,7 +20,7 @@ class GroundingTask:
 
 
 @dataclass
-class PostReasoningTask:
+class RationaleTask:
     question_id: str
     score_index: int
     prompt_ids: list[int]
@@ -85,18 +85,18 @@ class PiccoloEncoder:
         self.processor.max_length = min(
             self.processor.max_length, manager.model_config.context_len, manager.max_req_input_len
         )
-        self.post_reasoning_guide_ids = None
-        self.post_reasoning_stop_token_ids = None
+        self.rationale_guide_ids = None
+        self.rationale_stop_token_ids = None
         if all(
             callable(getattr(self.processor, method, None))
             for method in (
-                "post_reasoning_guide_token_ids",
-                "post_reasoning_stop_token_ids",
-                "post_reasoning_max_new_tokens",
+                "rationale_guide_token_ids",
+                "rationale_stop_token_ids",
+                "rationale_max_new_tokens",
             )
         ):
-            self.post_reasoning_guide_ids = self.processor.post_reasoning_guide_token_ids()
-            self.post_reasoning_stop_token_ids = self.processor.post_reasoning_stop_token_ids()
+            self.rationale_guide_ids = self.processor.rationale_guide_token_ids()
+            self.rationale_stop_token_ids = self.processor.rationale_stop_token_ids()
         self.lock = threading.Lock()
         self.ocr = None
         if os.getenv("PICCOLO_OCR_ENABLED") == "1":
@@ -121,7 +121,7 @@ class PiccoloEncoder:
         # Keep image downloads and decoding outside the shared processor lock.
         images = self.load_request_images(request.image_sources, download=download_image)
 
-        standard_encoded, standard_questions, post_reasoning_tasks = self._encode_standard(
+        standard_encoded, standard_questions, rationale_tasks = self._encode_standard(
             request, standard_keys, images, subset=bool(grounding_keys)
         )
         grounding_encoded, grounding_tasks = self._encode_grounding(
@@ -131,7 +131,7 @@ class PiccoloEncoder:
             iter(standard_encoded + grounding_encoded),
             standard_questions,
             grounding_tasks,
-            post_reasoning_tasks,
+            rationale_tasks,
         )
 
     def _partition_questions(self, questions):
@@ -154,28 +154,28 @@ class PiccoloEncoder:
             items = self.processor.encode_request(request, **kwargs)
         encoded = []
         questions = []
-        post_reasoning_tasks = []
+        rationale_tasks = []
         for index, item in enumerate(items):
             tokens, ids, media = _pack_decision(item)
             encoded.append((tokens, ids, media))
             questions.append((item.question_id, item.option_keys))
-            if getattr(item, "post_reasoning", False) or bool(
-                request.payload["questions"][item.question_id].get("post_reasoning", False)
+            if getattr(item, "rationale", False) or bool(
+                request.payload["questions"][item.question_id].get("rationale", False)
             ):
                 if (
-                    self.post_reasoning_guide_ids is None
-                    or self.post_reasoning_stop_token_ids is None
+                    self.rationale_guide_ids is None
+                    or self.rationale_stop_token_ids is None
                 ):
                     raise ValueError(
-                        "Post reasoning requires a checkpoint exported with post reasoning support"
+                        "Use a checkpoint exported with rationale support"
                     )
-                max_new_tokens = self.processor.post_reasoning_max_new_tokens(
+                max_new_tokens = self.processor.rationale_max_new_tokens(
                     len(tokens),
-                    guide_length=len(self.post_reasoning_guide_ids),
+                    guide_length=len(self.rationale_guide_ids),
                     max_length=self.processor.max_length,
                 )
-                post_reasoning_tasks.append(
-                    PostReasoningTask(
+                rationale_tasks.append(
+                    RationaleTask(
                         question_id=item.question_id,
                         score_index=index,
                         prompt_ids=tokens,
@@ -184,17 +184,17 @@ class PiccoloEncoder:
                         max_new_tokens=max_new_tokens,
                     )
                 )
-        return encoded, questions, post_reasoning_tasks
+        return encoded, questions, rationale_tasks
 
-    def build_post_reasoning_input(
-        self, task: PostReasoningTask, selected_index: int
+    def build_rationale_input(
+        self, task: RationaleTask, selected_index: int
     ) -> tuple[list[int], list[dict[str, Any]]]:
-        if self.post_reasoning_guide_ids is None:
+        if self.rationale_guide_ids is None:
             raise ValueError(
-                "Post reasoning requires a checkpoint exported with post reasoning support"
+                "Use a checkpoint exported with rationale support"
             )
         selected_token_id = task.candidate_token_ids[selected_index]
-        full_ids = task.prompt_ids + [selected_token_id] + self.post_reasoning_guide_ids
+        full_ids = task.prompt_ids + [selected_token_id] + self.rationale_guide_ids
         if not task.media:
             return full_ids, []
         media = [dict(task.media[0], input_ids=torch.tensor([full_ids], dtype=torch.long))]

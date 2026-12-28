@@ -1,4 +1,4 @@
-"""Unit tests for optional post reasoning in HF checkpoints and SGLang serving."""
+"""Unit tests for optional rationale in HF checkpoints and SGLang serving."""
 
 from __future__ import annotations
 
@@ -89,7 +89,7 @@ def _install_fake_sglang(monkeypatch):
 def _make_fake_processor(
     monkeypatch,
     *,
-    with_post_reasoning: bool = True,
+    with_rationale: bool = True,
     max_length: int = 32768,
     guide_ids: list[int] | None = None,
     stop_ids: list[int] | None = None,
@@ -127,7 +127,7 @@ def _make_fake_processor(
                 question_id=decision.prompt.question_key,
                 option_keys=option_keys,
                 inputs=inputs,
-                post_reasoning=decision.post_reasoning,
+                rationale=decision.rationale,
             )
 
         def encode_request(self, payload, *, question_keys=None, images=None, ocr=None):
@@ -155,24 +155,24 @@ def _make_fake_processor(
                 self, image, instruction, prior_actions=prior_actions, history=history
             )
 
-    if with_post_reasoning:
-        def post_reasoning_guide_token_ids(self):
+    if with_rationale:
+        def rationale_guide_token_ids(self):
             return list(guide)
 
-        def post_reasoning_stop_token_ids(self):
+        def rationale_stop_token_ids(self):
             return list(stops)
 
-        def post_reasoning_max_new_tokens(self, prompt_length, *, guide_length=None, max_length=None):
+        def rationale_max_new_tokens(self, prompt_length, *, guide_length=None, max_length=None):
             limit = self.max_length if max_length is None else max_length
             extra = len(guide) if guide_length is None else guide_length
             remaining = limit - prompt_length - 1 - extra
             if remaining <= 0:
-                raise ValueError("Piccolo prompt leaves no context budget for post reasoning")
+                raise ValueError("Piccolo prompt leaves no context budget for rationale")
             return min(2048, remaining)
 
-        FakeProcessor.post_reasoning_guide_token_ids = post_reasoning_guide_token_ids
-        FakeProcessor.post_reasoning_stop_token_ids = post_reasoning_stop_token_ids
-        FakeProcessor.post_reasoning_max_new_tokens = post_reasoning_max_new_tokens
+        FakeProcessor.rationale_guide_token_ids = rationale_guide_token_ids
+        FakeProcessor.rationale_stop_token_ids = rationale_stop_token_ids
+        FakeProcessor.rationale_max_new_tokens = rationale_max_new_tokens
 
     return FakeProcessor()
 
@@ -240,7 +240,7 @@ def _make_sglang_serving(
     return instance, generated_calls
 
 
-def test_question_schema_post_reasoning_validation(monkeypatch):
+def test_question_schema_rationale_validation(monkeypatch):
     monkeypatch.syspath_prepend(str(CHECKPOINT_SOURCE))
     from piccolo_checkpoint import common_inputs
 
@@ -249,26 +249,26 @@ def test_question_schema_post_reasoning_validation(monkeypatch):
             "model": "piccolo",
             "state": "The sky is blue.",
             "questions": {
-                "q_noul": {"type": "noul", "instructions": "Blue?", "post_reasoning": True},
+                "q_noul": {"type": "noul", "instructions": "Blue?", "rationale": True},
                 "q_choice": {
                     "type": "choice",
                     "instructions": "Color?",
                     "criteria": {"blue": "Blue", "red": "Red"},
-                    "post_reasoning": False,
+                    "rationale": False,
                 },
                 "q_score": {
                     "type": "score",
                     "instructions": "Clarity?",
                     "criteria": ["low", "high"],
-                    "post_reasoning": True,
+                    "rationale": True,
                 },
             },
         }
     )
     prepared = valid.prepare()
-    assert common_inputs.prepare_decision(prepared, "q_noul").post_reasoning is True
-    assert common_inputs.prepare_decision(prepared, "q_choice").post_reasoning is False
-    assert common_inputs.prepare_decision(prepared, "q_score").post_reasoning is True
+    assert common_inputs.prepare_decision(prepared, "q_noul").rationale is True
+    assert common_inputs.prepare_decision(prepared, "q_choice").rationale is False
+    assert common_inputs.prepare_decision(prepared, "q_score").rationale is True
 
     # StrictBool rejects non-boolean values such as strings or ints.
     for bad_value in ("true", 1, {"enabled": True}):
@@ -276,11 +276,11 @@ def test_question_schema_post_reasoning_validation(monkeypatch):
             common_inputs.SystemOneInputs.model_validate(
                 {
                     "state": "s",
-                    "questions": {"q": {"type": "noul", "post_reasoning": bad_value}},
+                    "questions": {"q": {"type": "noul", "rationale": bad_value}},
                 }
             )
 
-    # point and box do not support post_reasoning.
+    # point and box do not support rationale.
     for kind in ("point", "box"):
         with pytest.raises(ValidationError):
             common_inputs.SystemOneInputs.model_validate(
@@ -297,19 +297,19 @@ def test_question_schema_post_reasoning_validation(monkeypatch):
                         "g": {
                             "type": kind,
                             "instructions": "click button",
-                            "post_reasoning": True,
+                            "rationale": True,
                         }
                     },
                 }
             )
 
 
-def test_processor_post_reasoning_helpers_and_budget_clipping(monkeypatch):
+def test_processor_rationale_helpers_and_budget_clipping(monkeypatch):
     torch = pytest.importorskip("torch")
     monkeypatch.syspath_prepend(str(CHECKPOINT_SOURCE))
     from piccolo_checkpoint.piccolo_processing import (
-        POST_REASONING_GUIDE,
-        POST_REASONING_MAX_NEW_TOKENS,
+        RATIONALE_GUIDE,
+        RATIONALE_MAX_NEW_TOKENS,
         PiccoloProcessor,
     )
 
@@ -318,7 +318,7 @@ def test_processor_post_reasoning_helpers_and_budget_clipping(monkeypatch):
         eos_token_id = [248044, 248046]
 
         def encode(self, text, add_special_tokens=False):
-            assert text == POST_REASONING_GUIDE
+            assert text == RATIONALE_GUIDE
             assert add_special_tokens is False
             return [50, 51, 52]
 
@@ -333,16 +333,16 @@ def test_processor_post_reasoning_helpers_and_budget_clipping(monkeypatch):
     proc.tokenizer = FakeTokenizer()
     proc.max_length = 100
 
-    assert POST_REASONING_GUIDE == "\n\n接下来分析原因："
-    assert POST_REASONING_MAX_NEW_TOKENS == 2048
-    assert proc.post_reasoning_guide_token_ids() == [50, 51, 52]
-    assert proc.post_reasoning_stop_token_ids() == [248046, 248044]
-    assert proc.post_reasoning_max_new_tokens(prompt_length=10) == 86
-    assert proc.post_reasoning_max_new_tokens(prompt_length=10, max_length=5000) == 2048
+    assert RATIONALE_GUIDE == "\n\n接下来分析原因："
+    assert RATIONALE_MAX_NEW_TOKENS == 2048
+    assert proc.rationale_guide_token_ids() == [50, 51, 52]
+    assert proc.rationale_stop_token_ids() == [248046, 248044]
+    assert proc.rationale_max_new_tokens(prompt_length=10) == 86
+    assert proc.rationale_max_new_tokens(prompt_length=10, max_length=5000) == 2048
     with pytest.raises(ValueError, match="no context budget"):
-        proc.post_reasoning_max_new_tokens(prompt_length=96)
-    assert proc.decode_post_reasoning(torch.tensor([7, 8, 9])) == "7,8,9"
-    assert proc.decode_post_reasoning(torch.tensor([[7, 8]])) == "7,8"
+        proc.rationale_max_new_tokens(prompt_length=96)
+    assert proc.decode_rationale(torch.tensor([7, 8, 9])) == "7,8,9"
+    assert proc.decode_rationale(torch.tensor([[7, 8]])) == "7,8"
 
 
 def test_sglang_stream_sends_answers_before_generation(monkeypatch):
@@ -360,7 +360,7 @@ def test_sglang_stream_sends_answers_before_generation(monkeypatch):
                 "type": "choice",
                 "instructions": "Pick a color",
                 "criteria": {"a": "red", "b": "blue"},
-                "post_reasoning": True,
+                "rationale": True,
             }
         },
     }
@@ -380,7 +380,7 @@ def test_sglang_stream_sends_answers_before_generation(monkeypatch):
         assert first.startswith(b"event: answers\ndata: ")
         answer = json.loads(first.split(b"data: ", 1)[1])["answers"]["q"]
         assert answer["choice"] == "b"
-        assert "post_reasoning" not in answer
+        assert "rationale" not in answer
         assert not calls
 
         final = await anext(events)
@@ -393,7 +393,7 @@ def test_sglang_stream_sends_answers_before_generation(monkeypatch):
     asyncio.run(check())
 
 
-def test_sglang_post_reasoning_causal_multimodal_and_mixed_questions(monkeypatch):
+def test_sglang_rationale_causal_multimodal_and_mixed_questions(monkeypatch):
     serving_instance, gen_calls = _make_sglang_serving(
         monkeypatch,
         is_causal=True,
@@ -401,7 +401,7 @@ def test_sglang_post_reasoning_causal_multimodal_and_mixed_questions(monkeypatch
         context_len=20,
         score_rounds=[
             # q_reason (noul: true wins at index 1 -> token 11)
-            # q_plain (choice: b wins at index 1 -> no post reasoning)
+            # q_plain (choice: b wins at index 1 -> no rationale)
             # q_cut (score: level 0 wins at index 0 -> token 10)
             ([[0.15, 0.85], [0.2, 0.8], [0.9, 0.1]], 90),
         ],
@@ -415,7 +415,7 @@ def test_sglang_post_reasoning_causal_multimodal_and_mixed_questions(monkeypatch
                 },
             },
             {
-                "text": "Truncated reasoning",
+                "text": "Truncated rationale",
                 "meta_info": {
                     "finish_reason": {"type": "length"},
                     "prompt_tokens": 8,
@@ -438,7 +438,7 @@ def test_sglang_post_reasoning_causal_multimodal_and_mixed_questions(monkeypatch
             "q_reason": {
                 "type": "noul",
                 "instructions": "Is img-1 blue?",
-                "post_reasoning": True,
+                "rationale": True,
             },
             "q_plain": {
                 "type": "choice",
@@ -449,7 +449,7 @@ def test_sglang_post_reasoning_causal_multimodal_and_mixed_questions(monkeypatch
                 "type": "score",
                 "instructions": "Rate quality",
                 "criteria": ["low", "high"],
-                "post_reasoning": True,
+                "rationale": True,
             },
         },
     }
@@ -466,14 +466,14 @@ def test_sglang_post_reasoning_causal_multimodal_and_mixed_questions(monkeypatch
     assert body["answers"]["q_reason"] == {
         "type": "noul",
         "noul": pytest.approx(0.85),
-        "post_reasoning": "The image is clearly blue.",
-        "post_reasoning_finish_reason": "stop",
+        "rationale": "The image is clearly blue.",
+        "rationale_finish_reason": "stop",
     }
-    assert "post_reasoning" not in body["answers"]["q_plain"]
-    assert "post_reasoning_finish_reason" not in body["answers"]["q_plain"]
+    assert "rationale" not in body["answers"]["q_plain"]
+    assert "rationale_finish_reason" not in body["answers"]["q_plain"]
     assert body["answers"]["q_plain"]["choice"] == "b"
-    assert body["answers"]["q_cut"]["post_reasoning"] == "Truncated reasoning"
-    assert body["answers"]["q_cut"]["post_reasoning_finish_reason"] == "length"
+    assert body["answers"]["q_cut"]["rationale"] == "Truncated rationale"
+    assert body["answers"]["q_cut"]["rationale_finish_reason"] == "length"
     assert body["usage"] == {"input_tokens": 106, "output_tokens": 18}
 
     assert len(gen_calls) == 2
@@ -485,7 +485,7 @@ def test_sglang_post_reasoning_causal_multimodal_and_mixed_questions(monkeypatch
     assert first_call.sampling_params["max_new_tokens"] == 12
     assert first_call.sampling_params["temperature"] == 0.0
     assert first_call.sampling_params["stop_token_ids"] == [248046, 248044]
-    assert first_call.rid.startswith("piccolo-post-reasoning-")
+    assert first_call.rid.startswith("piccolo-rationale-")
     assert first_call.image_data[0]["input_ids"].tolist() == [first_call.input_ids]
 
 
@@ -497,7 +497,7 @@ def test_sglang_post_reasoning_causal_multimodal_and_mixed_questions(monkeypatch
         (False, True),
     ],
 )
-def test_sglang_rejects_post_reasoning_for_bidirectional_or_loop(monkeypatch, is_causal, loop):
+def test_sglang_rejects_rationale_for_bidirectional_or_loop(monkeypatch, is_causal, loop):
     serving_instance, _ = _make_sglang_serving(
         monkeypatch, is_causal=is_causal, loop=loop
     )
@@ -506,7 +506,7 @@ def test_sglang_rejects_post_reasoning_for_bidirectional_or_loop(monkeypatch, is
             "model": "piccolo-test",
             "state": "The sky is blue.",
             "questions": {
-                "q": {"type": "noul", "instructions": "Blue?", "post_reasoning": True}
+                "q": {"type": "noul", "instructions": "Blue?", "rationale": True}
             },
         }
     )
@@ -524,8 +524,8 @@ def test_sglang_rejects_post_reasoning_for_bidirectional_or_loop(monkeypatch, is
     assert serving_instance._validate_request(req_plain) is None
 
 
-def test_sglang_rejects_legacy_checkpoint_without_post_reasoning_support(monkeypatch):
-    legacy = _make_fake_processor(monkeypatch, with_post_reasoning=False)
+def test_sglang_rejects_legacy_checkpoint_without_rationale_support(monkeypatch):
+    legacy = _make_fake_processor(monkeypatch, with_rationale=False)
     serving_instance, _ = _make_sglang_serving(
         monkeypatch, is_causal=True, loop=False, processor=legacy
     )
@@ -534,16 +534,16 @@ def test_sglang_rejects_legacy_checkpoint_without_post_reasoning_support(monkeyp
             "model": "piccolo-test",
             "state": "The sky is blue.",
             "questions": {
-                "q": {"type": "noul", "instructions": "Blue?", "post_reasoning": True}
+                "q": {"type": "noul", "instructions": "Blue?", "rationale": True}
             },
         }
     )
     error = serving_instance._validate_request(req_with_pr)
     assert error is not None
-    assert "exported with post reasoning support" in error
+    assert "exported with rationale support" in error
 
 
-def test_sglang_adapter_validate_request_allows_only_internal_causal_post_reasoning(monkeypatch):
+def test_sglang_adapter_validate_request_allows_only_internal_causal_rationale(monkeypatch):
     FakeGenerateReqInput = _install_fake_sglang(monkeypatch)
     monkeypatch.syspath_prepend(str(SGLANG_SOURCE))
     for name in list(sys.modules):
@@ -551,7 +551,7 @@ def test_sglang_adapter_validate_request_allows_only_internal_causal_post_reason
             monkeypatch.delitem(sys.modules, name, raising=False)
 
     from piccolo_serving.models.piccolo.adapter import (
-        POST_REASONING_RID_PREFIX,
+        RATIONALE_RID_PREFIX,
         PiccoloAdapter,
     )
     from piccolo_serving.models.piccolo_loop.adapter import PiccoloLoopAdapter
@@ -570,7 +570,7 @@ def test_sglang_adapter_validate_request_allows_only_internal_causal_post_reason
     loop_adapter = _adapter(PiccoloLoopAdapter, True)
 
     internal_req = FakeGenerateReqInput(
-        rid=f"{POST_REASONING_RID_PREFIX}123",
+        rid=f"{RATIONALE_RID_PREFIX}123",
         sampling_params={"max_new_tokens": 10},
     )
     causal_adapter.validate_request(manager, internal_req, [1] * 20)
@@ -587,7 +587,7 @@ def test_sglang_adapter_validate_request_allows_only_internal_causal_post_reason
     with pytest.raises(ValueError, match="/v1/systemone"):
         causal_adapter.validate_request(manager, external_req, [1] * 20)
 
-    # Bidirectional and PiccoloLoop adapters reject post reasoning generation requests.
+    # Bidirectional and PiccoloLoop adapters reject rationale generation requests.
     for blocked in (bidir_adapter, loop_adapter):
         with pytest.raises(ValueError, match="/v1/systemone"):
             blocked.validate_request(manager, internal_req, [1] * 20)
@@ -673,7 +673,7 @@ def _reference_prefix_lm_decode(
 
 @pytest.mark.parametrize("backend", ["eager", "sdpa"])
 @pytest.mark.parametrize("causal", [False, True])
-def test_hf_piccolo_cached_post_reasoning_matches_prefix_lm_reference(
+def test_hf_piccolo_cached_rationale_matches_prefix_lm_reference(
     monkeypatch, causal, backend
 ):
     torch = pytest.importorskip("torch")
@@ -695,10 +695,10 @@ def test_hf_piccolo_cached_post_reasoning_matches_prefix_lm_reference(
         full = model(
             input_ids=input_ids,
             candidate_token_ids=candidates,
-            post_reasoning=True,
-            post_reasoning_guide_ids=guide_ids,
-            post_reasoning_stop_token_ids=[31],
-            post_reasoning_max_new_tokens=6,
+            rationale=True,
+            rationale_guide_ids=guide_ids,
+            rationale_stop_token_ids=[31],
+            rationale_max_new_tokens=6,
         )
         torch.testing.assert_close(baseline.logits, full.logits, rtol=1e-5, atol=1e-6)
         torch.testing.assert_close(baseline.probabilities, full.probabilities, rtol=1e-5, atol=1e-6)
@@ -706,8 +706,8 @@ def test_hf_piccolo_cached_post_reasoning_matches_prefix_lm_reference(
         ref_ids, ref_reason = _reference_prefix_lm_decode(
             model, input_ids, selected, guide_ids, {31}, 6
         )
-        assert full.post_reasoning_ids[0].tolist() == ref_ids
-        assert full.post_reasoning_finish_reason[0] == ref_reason
+        assert full.rationale_ids[0].tolist() == ref_ids
+        assert full.rationale_finish_reason[0] == ref_reason
 
         # Case 2: hits stop token on step 3.
         if len(ref_ids) >= 3:
@@ -715,17 +715,17 @@ def test_hf_piccolo_cached_post_reasoning_matches_prefix_lm_reference(
             stopped = model(
                 input_ids=input_ids,
                 candidate_token_ids=candidates,
-                post_reasoning=True,
-                post_reasoning_guide_ids=guide_ids,
-                post_reasoning_stop_token_ids=[stop_tok],
-                post_reasoning_max_new_tokens=6,
+                rationale=True,
+                rationale_guide_ids=guide_ids,
+                rationale_stop_token_ids=[stop_tok],
+                rationale_max_new_tokens=6,
             )
-            assert stopped.post_reasoning_ids[0].tolist() == ref_ids[:2]
-            assert stopped.post_reasoning_finish_reason[0] == "stop"
+            assert stopped.rationale_ids[0].tolist() == ref_ids[:2]
+            assert stopped.rationale_finish_reason[0] == "stop"
 
 
 @pytest.mark.parametrize("causal", [False, True])
-def test_hf_piccolo_padded_batch_post_reasoning_matches_unpadded(monkeypatch, causal):
+def test_hf_piccolo_padded_batch_rationale_matches_unpadded(monkeypatch, causal):
     torch = pytest.importorskip("torch")
     pytest.importorskip("transformers", minversion="5.19.0")
     monkeypatch.syspath_prepend(str(CHECKPOINT_SOURCE))
@@ -744,37 +744,37 @@ def test_hf_piccolo_padded_batch_post_reasoning_matches_unpadded(monkeypatch, ca
             input_ids=batched_ids,
             attention_mask=batched_mask,
             candidate_token_ids=candidates,
-            post_reasoning=True,
-            post_reasoning_guide_ids=[15, 16],
-            post_reasoning_stop_token_ids=[31],
-            post_reasoning_max_new_tokens=4,
+            rationale=True,
+            rationale_guide_ids=[15, 16],
+            rationale_stop_token_ids=[31],
+            rationale_max_new_tokens=4,
         )
         single0 = model(
             input_ids=row0,
             candidate_token_ids=candidates[0:1],
-            post_reasoning=True,
-            post_reasoning_guide_ids=[15, 16],
-            post_reasoning_stop_token_ids=[31],
-            post_reasoning_max_new_tokens=4,
+            rationale=True,
+            rationale_guide_ids=[15, 16],
+            rationale_stop_token_ids=[31],
+            rationale_max_new_tokens=4,
         )
         single1 = model(
             input_ids=row1,
             candidate_token_ids=candidates[1:2],
-            post_reasoning=True,
-            post_reasoning_guide_ids=[15, 16],
-            post_reasoning_stop_token_ids=[31],
-            post_reasoning_max_new_tokens=4,
+            rationale=True,
+            rationale_guide_ids=[15, 16],
+            rationale_stop_token_ids=[31],
+            rationale_max_new_tokens=4,
         )
-        assert batched.post_reasoning_ids[0].tolist() == single0.post_reasoning_ids[0].tolist()
-        assert batched.post_reasoning_ids[1].tolist() == single1.post_reasoning_ids[0].tolist()
-        assert batched.post_reasoning_finish_reason == (
-            single0.post_reasoning_finish_reason[0],
-            single1.post_reasoning_finish_reason[0],
+        assert batched.rationale_ids[0].tolist() == single0.rationale_ids[0].tolist()
+        assert batched.rationale_ids[1].tolist() == single1.rationale_ids[0].tolist()
+        assert batched.rationale_finish_reason == (
+            single0.rationale_finish_reason[0],
+            single1.rationale_finish_reason[0],
         )
 
 
 @pytest.mark.parametrize("causal", [False, True])
-def test_hf_piccolo_loop_post_reasoning_and_vision_reuse(monkeypatch, causal):
+def test_hf_piccolo_loop_rationale_and_vision_reuse(monkeypatch, causal):
     torch = pytest.importorskip("torch")
     pytest.importorskip("transformers", minversion="5.19.0")
     monkeypatch.syspath_prepend(str(CHECKPOINT_SOURCE))
@@ -792,22 +792,22 @@ def test_hf_piccolo_loop_post_reasoning_and_vision_reuse(monkeypatch, causal):
         full = model(
             input_ids=input_ids,
             candidate_token_ids=candidates,
-            post_reasoning=True,
-            post_reasoning_guide_ids=guide_ids,
-            post_reasoning_stop_token_ids=[31],
-            post_reasoning_max_new_tokens=5,
+            rationale=True,
+            rationale_guide_ids=guide_ids,
+            rationale_stop_token_ids=[31],
+            rationale_max_new_tokens=5,
         )
         torch.testing.assert_close(baseline.logits, full.logits, rtol=1e-5, atol=1e-6)
         ref_ids, ref_reason = _reference_prefix_lm_decode(
             model, input_ids, selected, guide_ids, {31}, 5
         )
-        assert full.post_reasoning_ids[0].tolist() == ref_ids
-        assert full.post_reasoning_finish_reason[0] == ref_reason
+        assert full.rationale_ids[0].tolist() == ref_ids
+        assert full.rationale_finish_reason[0] == ref_reason
 
 
 @pytest.mark.parametrize("loop", [False, True])
 @pytest.mark.parametrize("causal", [False, True])
-def test_hf_multimodal_post_reasoning_runs_vision_once_and_preserves_mrope(
+def test_hf_multimodal_rationale_runs_vision_once_and_preserves_mrope(
     monkeypatch, causal, loop
 ):
     torch = pytest.importorskip("torch")
@@ -855,22 +855,22 @@ def test_hf_multimodal_post_reasoning_runs_vision_once_and_preserves_mrope(
             image_grid_thw=image_grid_thw,
             mm_token_type_ids=mm_token_type_ids,
             candidate_token_ids=candidates,
-            post_reasoning=True,
-            post_reasoning_guide_ids=[7, 8],
-            post_reasoning_stop_token_ids=[31],
-            post_reasoning_max_new_tokens=4,
+            rationale=True,
+            rationale_guide_ids=[7, 8],
+            rationale_stop_token_ids=[31],
+            rationale_max_new_tokens=4,
         )
         assert vision_calls == 1
         torch.testing.assert_close(baseline.logits, out.logits, rtol=1e-5, atol=1e-6)
         torch.testing.assert_close(baseline.probabilities, out.probabilities, rtol=1e-5, atol=1e-6)
-        assert out.post_reasoning_ids is not None
-        assert len(out.post_reasoning_ids) == 1
-        assert out.post_reasoning_finish_reason[0] in ("stop", "length")
+        assert out.rationale_ids is not None
+        assert len(out.rationale_ids) == 1
+        assert out.rationale_finish_reason[0] in ("stop", "length")
 
 
 @pytest.mark.parametrize("loop", [False, True])
 @pytest.mark.parametrize("causal", [False, True])
-def test_hf_post_reasoning_bfloat16_preserves_scoring_and_decodes(monkeypatch, causal, loop):
+def test_hf_rationale_bfloat16_preserves_scoring_and_decodes(monkeypatch, causal, loop):
     torch = pytest.importorskip("torch")
     pytest.importorskip("transformers", minversion="5.19.0")
     monkeypatch.syspath_prepend(str(CHECKPOINT_SOURCE))
@@ -902,20 +902,20 @@ def test_hf_post_reasoning_bfloat16_preserves_scoring_and_decodes(monkeypatch, c
             image_grid_thw=image_grid_thw,
             mm_token_type_ids=mm_token_type_ids,
             candidate_token_ids=candidates,
-            post_reasoning=True,
-            post_reasoning_guide_ids=[8, 9],
-            post_reasoning_stop_token_ids=[31],
-            post_reasoning_max_new_tokens=4,
+            rationale=True,
+            rationale_guide_ids=[8, 9],
+            rationale_stop_token_ids=[31],
+            rationale_max_new_tokens=4,
         )
         torch.testing.assert_close(off.logits, on.logits, rtol=0, atol=1e-5)
         torch.testing.assert_close(off.probabilities, on.probabilities, rtol=0, atol=1e-5)
         assert on.logits.dtype == torch.float32
         assert on.probabilities.dtype == torch.float32
-        assert on.post_reasoning_ids is not None
-        assert on.post_reasoning_finish_reason[0] in ("stop", "length")
+        assert on.rationale_ids is not None
+        assert on.rationale_finish_reason[0] in ("stop", "length")
 
 
-def test_hf_advanced_piccolo_inference_exposes_post_reasoning(monkeypatch):
+def test_hf_advanced_piccolo_inference_exposes_rationale(monkeypatch):
     torch = pytest.importorskip("torch")
     from transformers.feature_extraction_utils import BatchFeature
 
@@ -932,7 +932,7 @@ def test_hf_advanced_piccolo_inference_exposes_post_reasoning(monkeypatch):
                 )
             ]
 
-        def decode_post_reasoning(self, token_ids):
+        def decode_rationale(self, token_ids):
             return f"decoded:{token_ids.tolist()}"
 
     class DummyModel:
@@ -940,8 +940,8 @@ def test_hf_advanced_piccolo_inference_exposes_post_reasoning(monkeypatch):
             return SimpleNamespace(
                 logits=torch.tensor([[0.1, 0.9]]),
                 probabilities=torch.tensor([[0.2, 0.8]]),
-                post_reasoning_ids=(torch.tensor([11, 12]),),
-                post_reasoning_finish_reason=("stop",),
+                rationale_ids=(torch.tensor([11, 12]),),
+                rationale_finish_reason=("stop",),
             )
 
     runner = object.__new__(piccolo_inference.PiccoloInference)
@@ -953,5 +953,5 @@ def test_hf_advanced_piccolo_inference_exposes_post_reasoning(monkeypatch):
 
     preds = runner.predict({"state": "s", "questions": {"q1": {"type": "noul"}}})
     assert len(preds) == 1
-    assert preds[0].post_reasoning == "decoded:[11, 12]"
-    assert preds[0].post_reasoning_finish_reason == "stop"
+    assert preds[0].rationale == "decoded:[11, 12]"
+    assert preds[0].rationale_finish_reason == "stop"

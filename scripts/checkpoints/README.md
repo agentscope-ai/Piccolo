@@ -93,29 +93,29 @@ with torch.inference_mode():
         print(item.question_id, item.option_keys, probabilities)
 ```
 
-### Post-reasoning (HF)
+### Rationale (HF)
 
-Piccolo and PiccoloLoop support post-reasoning with either bidirectional or
-causal attention. No conversion flag is needed. If your checkpoint predates
-this feature, re-export it to update the bundled processor and model code.
+Piccolo and PiccoloLoop can generate rationales with either bidirectional or
+causal attention. No conversion flag is needed. If your checkpoint uses the
+old field name, re-export it to update the bundled processor and model code.
 
-Set `"post_reasoning": True` on each `choice`, `noul`, or `score` question that
+Set `"rationale": True` on each `choice`, `noul`, or `score` question that
 needs an explanation. The model scores the original prompt first, then appends
 the winning candidate letter and a guide prefix to generate the explanation.
 This leaves the probabilities unchanged. With the payload above:
 
 ```python
-payload["questions"]["q"]["post_reasoning"] = True
+payload["questions"]["q"]["rationale"] = True
 with torch.inference_mode():
     for item in processor.encode_request(payload):
         result = model(**item.inputs.to(model.device))
         print(item.question_id, item.option_keys, result.probabilities[0])
-        if result.post_reasoning_ids is not None:
-            text = processor.decode_post_reasoning(result.post_reasoning_ids[0])
-            print(result.post_reasoning_finish_reason[0], text)
+        if result.rationale_ids is not None:
+            text = processor.decode_rationale(result.rationale_ids[0])
+            print(result.rationale_finish_reason[0], text)
 ```
 
-Both post-reasoning fields are `None` for questions with generation disabled.
+Both rationale fields are `None` for questions with generation disabled.
 Greedy decoding ends with `"stop"` on `<|im_end|>` or EOS, or `"length"` when
 it reaches 2,048 tokens or the remaining `--max-length` budget, whichever is
 smaller. Encoding fails if the prompt, letter and guide leave no room to generate.

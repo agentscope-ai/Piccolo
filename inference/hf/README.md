@@ -78,8 +78,8 @@ Inputs contain `state`, `questions` and optional `assets`. They do not need the
 | `item.inputs` | Encoded tensors ready to pass to the model |
 | `result.logits` | Candidate scores |
 | `result.probabilities` | Probabilities normalized over the candidate set |
-| `result.post_reasoning_ids` | Tuple of 1D generated token-ID tensors when `post_reasoning` is enabled, otherwise `None` |
-| `result.post_reasoning_finish_reason` | Tuple of `"stop"` / `"length"` finish reasons when `post_reasoning` is enabled, otherwise `None` |
+| `result.rationale_ids` | Tuple of 1D generated token-ID tensors when `rationale` is enabled, otherwise `None` |
+| `result.rationale_finish_reason` | Tuple of `"stop"` / `"length"` finish reasons when `rationale` is enabled, otherwise `None` |
 
 Candidate projection uses only the requested LM-head rows. Projection and softmax
 run in FP32 with autocast disabled; the backbone retains its configured dtype.
@@ -89,11 +89,11 @@ HF `noul` probabilities use false, true order. By default the model does not
 generate answer tokens, and the checkpoint's processor rejects prompts exceeding
 its context limit.
 
-### Rational
+### Rationale
 
-For `choice`, `noul`, and `score` questions (not `point` or `box`), set
-`"post_reasoning": True` on individual questions to generate a greedy explanation
-conditioned on the selected candidate letter:
+Set `"rationale": True` on a `choice`, `noul`, or `score` question to generate
+a rationale for the selected answer. The default is `False`. The `point` and
+`box` question types do not accept this field.
 
 ```python
 payload = {
@@ -102,15 +102,15 @@ payload = {
         "q": {
             "type": "noul",
             "instructions": "Is the sky blue?",
-            "post_reasoning": True,
+            "rationale": True,
         }
     },
 }
 with torch.inference_mode():
     for item in processor.encode_request(payload):
         result = model(**item.inputs.to(model.device))
-        text = processor.decode_post_reasoning(result.post_reasoning_ids[0])
-        print(item.question_id, result.post_reasoning_finish_reason[0], text)
+        text = processor.decode_rationale(result.rationale_ids[0])
+        print(item.question_id, result.rationale_finish_reason[0], text)
 ```
 
 Scoring probabilities remain unchanged because stage 1 scores the original prompt

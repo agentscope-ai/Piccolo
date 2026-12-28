@@ -36,7 +36,7 @@ DEFAULT_CHOICE_LABELS = tuple(
 class _Question(BaseModel):
     model_config = ConfigDict(extra="forbid")
     instructions: DecisionText | None = None
-    post_reasoning: StrictBool = False
+    rationale: StrictBool = False
 
 
 class SystemOneNoulCriteria(BaseModel):
@@ -242,7 +242,7 @@ class Candidate:
 class PreparedDecision:
     prompt: PiccoloInputs
     candidates: tuple[Candidate, ...]
-    post_reasoning: bool = False
+    rationale: bool = False
 
 
 @dataclass(frozen=True)
@@ -350,5 +350,5 @@ def prepare_decision(request: PreparedRequest, question_key: str) -> PreparedDec
             Candidate(key, label, description)
             for (key, description), label in zip(options, labels, strict=True)
         ),
-        post_reasoning=bool(question.get("post_reasoning", False)),
+        rationale=bool(question.get("rationale", False)),
     )

@@ -13,8 +13,8 @@ payload = {
         "q": {
             "type": "noul",
             "instructions": "Is the sky blue?",
-            # Set "post_reasoning": True to generate an explanation after scoring.
-            "post_reasoning": False,
+            # Set "rationale": True to generate a rationale after scoring.
+            "rationale": False,
         }
     },
 }
@@ -31,9 +31,9 @@ with torch.inference_mode():
     for item in processor.encode_request(payload):
         result = model(**item.inputs.to(model.device))
         print(item.question_id, item.option_keys, result.logits, result.probabilities)
-        if result.post_reasoning_ids is not None:
+        if result.rationale_ids is not None:
             print(
                 item.question_id,
-                result.post_reasoning_finish_reason[0],
-                processor.decode_post_reasoning(result.post_reasoning_ids[0]),
+                result.rationale_finish_reason[0],
+                processor.decode_rationale(result.rationale_ids[0]),
             )

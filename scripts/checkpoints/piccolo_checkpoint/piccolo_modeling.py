@@ -19,8 +19,8 @@ from .piccolo_configuration import PiccoloConfig, PiccoloTextConfig
 class CandidateOutput(ModelOutput):
     logits: torch.Tensor | None = None
     probabilities: torch.Tensor | None = None
-    post_reasoning_ids: tuple[torch.Tensor, ...] | None = None
-    post_reasoning_finish_reason: tuple[str, ...] | None = None
+    rationale_ids: tuple[torch.Tensor, ...] | None = None
+    rationale_finish_reason: tuple[str, ...] | None = None
 
 
 def _normalize_stop_token_ids(stop_token_ids, model) -> set[int]:
@@ -40,7 +40,7 @@ def _normalize_stop_token_ids(stop_token_ids, model) -> set[int]:
         values = [raw]
     resolved = {int(token_id) for token_id in values if token_id is not None and int(token_id) >= 0}
     if not resolved:
-        raise ValueError("Post reasoning requires at least one stop token id")
+        raise ValueError("Rationale requires at least one stop token id")
     return resolved
 
 
@@ -232,7 +232,7 @@ class PiccoloModel(Qwen3_5ForConditionalGeneration):
         logits = self.lm_head(step_hidden)
         values, tokens = logits.max(dim=-1)
         if not bool(torch.isfinite(values).all()):
-            raise RuntimeError("Non-finite logits encountered during post reasoning decoding")
+            raise RuntimeError("Non-finite logits encountered during rationale decoding")
         return tokens
 
     def _decode_cached_suffix(
@@ -301,7 +301,7 @@ class PiccoloModel(Qwen3_5ForConditionalGeneration):
             tuple(reasons),
         )
 
-    def _run_with_post_reasoning(
+    def _run_with_rationale(
         self,
         *,
         input_ids,
@@ -327,7 +327,7 @@ class PiccoloModel(Qwen3_5ForConditionalGeneration):
             selected = ids[
                 torch.arange(ids.shape[0], device=ids.device), probabilities.argmax(dim=-1)
             ]
-            reasoning_ids, reasons = self._decode_cached_suffix(
+            rationale_ids, reasons = self._decode_cached_suffix(
                 past_key_values=output.past_key_values,
                 prompt_length=output.last_hidden_state.shape[1],
                 rope_deltas=self.model.rope_deltas,
@@ -339,8 +339,8 @@ class PiccoloModel(Qwen3_5ForConditionalGeneration):
             return CandidateOutput(
                 logits=candidates,
                 probabilities=probabilities,
-                post_reasoning_ids=reasoning_ids,
-                post_reasoning_finish_reason=reasons,
+                rationale_ids=rationale_ids,
+                rationale_finish_reason=reasons,
             )
 
         # Padded batches: score the full batch once, then run unpadded per-row cached decoding
@@ -359,9 +359,9 @@ class PiccoloModel(Qwen3_5ForConditionalGeneration):
             model_kwargs.get(key) is not None
             for key in ("pixel_values", "pixel_values_videos", "image_grid_thw", "video_grid_thw")
         ):
-            raise ValueError("Padded multimodal batches are not supported with post reasoning")
+            raise ValueError("Padded multimodal batches are not supported with rationale")
         selected = ids[torch.arange(ids.shape[0], device=ids.device), probabilities.argmax(dim=-1)]
-        reasoning_ids, reasons = [], []
+        rationale_ids, reasons = [], []
         for row in range(ids.shape[0]):
             valid = attention_mask[row].bool()
             row_kwargs = dict(model_kwargs)
@@ -388,13 +388,13 @@ class PiccoloModel(Qwen3_5ForConditionalGeneration):
                 stop_token_ids=stop_token_ids,
                 max_new_tokens=max_new_tokens,
             )
-            reasoning_ids.append(row_ids[0])
+            rationale_ids.append(row_ids[0])
             reasons.append(row_reasons[0])
         return CandidateOutput(
             logits=candidates,
             probabilities=probabilities,
-            post_reasoning_ids=tuple(reasoning_ids),
-            post_reasoning_finish_reason=tuple(reasons),
+            rationale_ids=tuple(rationale_ids),
+            rationale_finish_reason=tuple(reasons),
         )
 
     def forward(
@@ -403,10 +403,10 @@ class PiccoloModel(Qwen3_5ForConditionalGeneration):
         attention_mask=None,
         candidate_token_ids=None,
         *,
-        post_reasoning: bool = False,
-        post_reasoning_guide_ids=None,
-        post_reasoning_stop_token_ids=None,
-        post_reasoning_max_new_tokens: int = 2048,
+        rationale: bool = False,
+        rationale_guide_ids=None,
+        rationale_stop_token_ids=None,
+        rationale_max_new_tokens: int = 2048,
         **kwargs,
     ):
         if kwargs.get("use_cache") or kwargs.get("past_key_values") is not None:
@@ -415,18 +415,18 @@ class PiccoloModel(Qwen3_5ForConditionalGeneration):
             raise ValueError("Piccolo requires candidate_token_ids without training labels")
         kwargs.pop("logits_to_keep", None)
         kwargs.pop("use_cache", None)
-        if post_reasoning:
-            if type(post_reasoning_max_new_tokens) is not int or post_reasoning_max_new_tokens <= 0:
-                raise ValueError("post_reasoning_max_new_tokens must be a positive integer")
-            guide_ids = _normalize_guide_token_ids(post_reasoning_guide_ids)
-            stop_ids = _normalize_stop_token_ids(post_reasoning_stop_token_ids, self)
-            return self._run_with_post_reasoning(
+        if rationale:
+            if type(rationale_max_new_tokens) is not int or rationale_max_new_tokens <= 0:
+                raise ValueError("rationale_max_new_tokens must be a positive integer")
+            guide_ids = _normalize_guide_token_ids(rationale_guide_ids)
+            stop_ids = _normalize_stop_token_ids(rationale_stop_token_ids, self)
+            return self._run_with_rationale(
                 input_ids=input_ids,
                 attention_mask=attention_mask,
                 candidate_token_ids=candidate_token_ids,
                 guide_token_ids=guide_ids,
                 stop_token_ids=stop_ids,
-                max_new_tokens=post_reasoning_max_new_tokens,
+                max_new_tokens=rationale_max_new_tokens,
                 model_kwargs=kwargs,
             )
 

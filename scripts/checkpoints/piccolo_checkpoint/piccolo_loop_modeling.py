@@ -126,7 +126,7 @@ class PiccoloLoopModel(PiccoloModel):
         Qwen3_5ForConditionalGeneration.__init__(self, config)
 
     def _prepare_prompt_embeds_and_positions(self, input_ids, attention_mask, model_kwargs):
-        """Encode multimodal inputs once so loop post-reasoning steps do not rerun ViT."""
+        """Encode multimodal inputs once so loop rationale steps do not rerun ViT."""
         inputs_embeds = model_kwargs.get("inputs_embeds")
         if inputs_embeds is None:
             inputs_embeds = self.model.get_input_embeddings()(input_ids)
@@ -169,7 +169,7 @@ class PiccoloLoopModel(PiccoloModel):
             )
         return inputs_embeds, position_ids
 
-    def _run_with_post_reasoning(
+    def _run_with_rationale(
         self,
         *,
         input_ids,
@@ -214,7 +214,7 @@ class PiccoloLoopModel(PiccoloModel):
 
         device = prompt_embeds.device
         batch = prompt_embeds.shape[0]
-        reasoning_ids, reasons = [], []
+        rationale_ids, reasons = [], []
         for row in range(batch):
             if attention_mask is not None:
                 valid = attention_mask[row].bool()
@@ -275,14 +275,14 @@ class PiccoloLoopModel(PiccoloModel):
                 generated.append(token_id)
                 suffix_ids.append(token_id)
 
-            reasoning_ids.append(torch.tensor(generated, dtype=torch.long, device=device))
+            rationale_ids.append(torch.tensor(generated, dtype=torch.long, device=device))
             reasons.append(finish_reason)
 
         return CandidateOutput(
             logits=candidates,
             probabilities=probabilities,
-            post_reasoning_ids=tuple(reasoning_ids),
-            post_reasoning_finish_reason=tuple(reasons),
+            rationale_ids=tuple(rationale_ids),
+            rationale_finish_reason=tuple(reasons),
         )
 
 

@@ -6,7 +6,7 @@ from io import BytesIO
 from PIL import Image
 
 
-POST_REASONING_RID_PREFIX = "piccolo-post-reasoning-"
+RATIONALE_RID_PREFIX = "piccolo-rationale-"
 
 
 class PiccoloAdapter:
@@ -14,7 +14,7 @@ class PiccoloAdapter:
         self._model_config = model_config
         self._configure_model(model_config)
 
-    def supports_post_reasoning(self) -> bool:
+    def supports_rationale(self) -> bool:
         return bool(getattr(self._model_config.hf_text_config, "is_causal", False))
 
     def _configure_model(self, model_config):
@@ -50,12 +50,12 @@ class PiccoloAdapter:
         from sglang.srt.runtime_context import get_schedule
 
         health = isinstance(obj.rid, str) and obj.rid.startswith(HEALTH_CHECK_RID_PREFIX)
-        post_reasoning = (
-            self.supports_post_reasoning()
+        rationale = (
+            self.supports_rationale()
             and isinstance(obj.rid, str)
-            and obj.rid.startswith(POST_REASONING_RID_PREFIX)
+            and obj.rid.startswith(RATIONALE_RID_PREFIX)
         )
-        if post_reasoning:
+        if rationale:
             max_new_tokens = (
                 obj.sampling_params.get("max_new_tokens")
                 if isinstance(obj, GenerateReqInput)
@@ -66,11 +66,11 @@ class PiccoloAdapter:
                 or type(max_new_tokens) is not int
                 or max_new_tokens <= 0
             ):
-                raise ValueError("Piccolo post reasoning requires a positive max_new_tokens")
+                raise ValueError("Piccolo rationale requires a positive max_new_tokens")
             if len(input_ids) > min(manager.max_req_input_len, get_schedule().max_prefill_tokens):
                 raise ValueError("Piccolo prompt must fit in one complete prefill")
             if len(input_ids) + max_new_tokens > manager.model_config.context_len:
-                raise ValueError("Piccolo post reasoning exceeds context_len")
+                raise ValueError("Piccolo rationale exceeds context_len")
             return
         if not health and (
             not isinstance(obj, GenerateReqInput)

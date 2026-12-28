@@ -4,7 +4,7 @@ from ..piccolo.adapter import PiccoloAdapter
 
 
 class PiccoloLoopAdapter(PiccoloAdapter):
-    def supports_post_reasoning(self) -> bool:
+    def supports_rationale(self) -> bool:
         return False
 
     def _configure_model(self, model_config):

@@ -21,8 +21,8 @@ from .piccolo_images import load_request_images, map_unique_images, normalize_im
 from .piccolo_ocr import DETECTOR_ID, MAX_IMAGE_PIXELS, RECOGNIZER_ID, TorchOCR
 
 
-POST_REASONING_GUIDE = "\n\n接下来分析原因："
-POST_REASONING_MAX_NEW_TOKENS = 2048
+RATIONALE_GUIDE = "\n\n接下来分析原因："
+RATIONALE_MAX_NEW_TOKENS = 2048
 
 
 @dataclass
@@ -30,7 +30,7 @@ class EncodedDecision:
     question_id: str
     option_keys: tuple[str, ...]
     inputs: BatchFeature
-    post_reasoning: bool = False
+    rationale: bool = False
 
 
 class PiccoloProcessor(Qwen3VLProcessor):
@@ -126,11 +126,11 @@ class PiccoloProcessor(Qwen3VLProcessor):
             ocr = ocr.recognize(normalized if limit == MAX_IMAGE_PIXELS else images)
         return normalized, ocr
 
-    def post_reasoning_guide_token_ids(self) -> list[int]:
-        """Tokenize the fixed post-reasoning guide prefix without special tokens."""
-        return list(self.tokenizer.encode(POST_REASONING_GUIDE, add_special_tokens=False))
+    def rationale_guide_token_ids(self) -> list[int]:
+        """Tokenize the fixed rationale guide prefix without special tokens."""
+        return list(self.tokenizer.encode(RATIONALE_GUIDE, add_special_tokens=False))
 
-    def post_reasoning_stop_token_ids(self) -> list[int]:
+    def rationale_stop_token_ids(self) -> list[int]:
         """Resolve stop token IDs, including <|im_end|> and the tokenizer EOS token(s)."""
         stop_ids: list[int] = []
         im_end = self.tokenizer.convert_tokens_to_ids("<|im_end|>")
@@ -142,31 +142,31 @@ class PiccoloProcessor(Qwen3VLProcessor):
             if isinstance(token_id, int) and token_id >= 0 and token_id not in stop_ids:
                 stop_ids.append(token_id)
         if not stop_ids:
-            raise ValueError("Tokenizer defines no stop token ID for post reasoning")
+            raise ValueError("Tokenizer defines no stop token ID for rationale")
         return stop_ids
 
-    def post_reasoning_max_new_tokens(
+    def rationale_max_new_tokens(
         self,
         prompt_length: int,
         *,
         guide_length: int | None = None,
         max_length: int | None = None,
     ) -> int:
-        """Clip the default post-reasoning token budget to the remaining context length."""
+        """Clip the default rationale token budget to the remaining context length."""
         limit = self.max_length if max_length is None else max_length
-        extra = len(self.post_reasoning_guide_token_ids()) if guide_length is None else guide_length
+        extra = len(self.rationale_guide_token_ids()) if guide_length is None else guide_length
         remaining = limit - prompt_length - 1 - extra
         if remaining <= 0:
-            raise ValueError("Piccolo prompt leaves no context budget for post reasoning")
-        return min(POST_REASONING_MAX_NEW_TOKENS, remaining)
+            raise ValueError("Piccolo prompt leaves no context budget for rationale")
+        return min(RATIONALE_MAX_NEW_TOKENS, remaining)
 
-    def decode_post_reasoning(self, token_ids) -> str:
-        """Decode one generated post-reasoning token sequence to text."""
+    def decode_rationale(self, token_ids) -> str:
+        """Decode one generated rationale token sequence to text."""
         if isinstance(token_ids, torch.Tensor):
             if token_ids.ndim == 2 and token_ids.shape[0] == 1:
                 token_ids = token_ids[0]
             elif token_ids.ndim != 1:
-                raise ValueError("decode_post_reasoning expects a 1D token sequence")
+                raise ValueError("decode_rationale expects a 1D token sequence")
             ids = token_ids.tolist()
         else:
             ids = list(token_ids)
@@ -194,13 +194,13 @@ class PiccoloProcessor(Qwen3VLProcessor):
             raise ValueError("Piccolo candidates must be distinct single-token labels")
         encoded["mm_token_type_ids"] = torch.tensor(self.create_mm_token_type_ids([tokens]))
         encoded["candidate_token_ids"] = torch.tensor([ids], dtype=torch.long)
-        if decision.post_reasoning:
-            guide_ids = self.post_reasoning_guide_token_ids()
-            stop_ids = self.post_reasoning_stop_token_ids()
-            encoded["post_reasoning"] = True
-            encoded["post_reasoning_guide_ids"] = torch.tensor(guide_ids, dtype=torch.long)
-            encoded["post_reasoning_stop_token_ids"] = torch.tensor(stop_ids, dtype=torch.long)
-            encoded["post_reasoning_max_new_tokens"] = self.post_reasoning_max_new_tokens(
+        if decision.rationale:
+            guide_ids = self.rationale_guide_token_ids()
+            stop_ids = self.rationale_stop_token_ids()
+            encoded["rationale"] = True
+            encoded["rationale_guide_ids"] = torch.tensor(guide_ids, dtype=torch.long)
+            encoded["rationale_stop_token_ids"] = torch.tensor(stop_ids, dtype=torch.long)
+            encoded["rationale_max_new_tokens"] = self.rationale_max_new_tokens(
                 len(tokens), guide_length=len(guide_ids)
             )
         option_keys = tuple(candidate.key for candidate in decision.candidates)
@@ -208,7 +208,7 @@ class PiccoloProcessor(Qwen3VLProcessor):
             decision.prompt.question_key,
             option_keys,
             BatchFeature(encoded),
-            post_reasoning=decision.post_reasoning,
+            rationale=decision.rationale,
         )
 
 
