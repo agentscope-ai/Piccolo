@@ -5,23 +5,30 @@
 <p align="center">
   <a href="https://decisionplayground.agentscope.io/">🌐 Decision</a> ·
   <a href="https://github.com/agentscope-ai/Piccolo"><img src="assets/brands/github.svg" width="20" height="20" alt=""> GitHub</a> ·
-  <a href="https://huggingface.co/agentscope-ai/Piccolo-27B"><img src="assets/brands/huggingface.svg" width="20" height="20" alt=""> Hugging Face</a> ·
+  <a href="https://huggingface.co/agentscope-ai/Piccolo1.5-27B"><img src="assets/brands/huggingface.svg" width="20" height="20" alt=""> Hugging Face</a> ·
   <a href="https://www.modelscope.cn/models/AgentScope/Piccolo-27B"><img src="assets/brands/modelscope.png" width="20" height="20" alt=""> ModelScope</a>
 </p>
-<p align="center">English / <a href="README_zh.md">简体中文</a> · <a href="docs/piccolo-blog.md">Launch blog 中文</a> · <a href="docs/MODELS.md">Model guide</a> · <a href="LICENSE">Apache-2.0</a></p>
+<p align="center">English / <a href="README_zh.md">简体中文</a> · <a href="https://decisionplayground.agentscope.io/piccolo-v1-5.html">Piccolo1.5 blog</a> · <a href="docs/MODELS.md">Model guide</a> · <a href="LICENSE">Apache-2.0</a></p>
 
 Piccolo is a family of **4B, 9B and 27B decision models**. Given a state, a question and candidate options, it returns structured decisions and candidate probabilities for tool review, context retention, data workflows and interactive environments. Try the [Decision website](https://decisionplayground.agentscope.io/) or run Piccolo locally through QwenPaw.
 
 ## News
 
-- **October 30, 2026** — [Piccolo v1.0.0](https://github.com/agentscope-ai/Piccolo/tree/v1.0.0) released the 4B, 9B and 27B decision models.
-- **November 8, 2026** — We released Piccolo-VL checkpoints in [4B](https://huggingface.co/agentscope-ai/Piccolo-4B-VL), [9B](https://huggingface.co/agentscope-ai/Piccolo-9B-VL) and [27B](https://huggingface.co/agentscope-ai/Piccolo-27B-VL) sizes.
+- **[Piccolo1.5](https://decisionplayground.agentscope.io/piccolo-v1-5.html) is here!** Our 4B, 9B and 27B multimodal decision models lead their respective size groups by overall score across 79 benchmarks. [Results](evaluation/README.md) · [Try Piccolo](https://decisionplayground.agentscope.io/)
+- **December 4, 2026** — **Piccolo-27B-VL ranked first on Decision Index Vision Full (76.77)**, up 1.18 points from the previous checkpoint. [Official Vision leaderboard](https://huggingface.co/datasets/multimodalart/decision-index-vision-leaderboard)
 - **November 12, 2026** — **Piccolo-27B-VL ranked first on Decision Index Vision Full (75.59)**. Piccolo-9B-VL and Piccolo-4B-VL scored 68.35 and 67.46. [Leaderboard snapshot](https://huggingface.co/spaces/multimodalart/jev-decision-index/blob/44be00f395c5af148320e9781945fe6ef4351283/data/vision.json)
-- **December 4, 2026** — **Piccolo-27B-VL ranks first on Decision Index Vision Full (76.77)**, up 1.18 points from the previous checkpoint. [Official Vision leaderboard](https://huggingface.co/datasets/multimodalart/decision-index-vision-leaderboard)
+- **November 8, 2026** — We released Piccolo-VL checkpoints in [4B](https://huggingface.co/agentscope-ai/Piccolo-4B-VL), [9B](https://huggingface.co/agentscope-ai/Piccolo-9B-VL) and [27B](https://huggingface.co/agentscope-ai/Piccolo-27B-VL) sizes.
+- **October 30, 2026** — [Piccolo v1.0.0](https://github.com/agentscope-ai/Piccolo/tree/v1.0.0) released the 4B, 9B and 27B decision models.
 
 ## Models
 
-The foundation checkpoints and text GGUF releases are available in the following formats.
+**Piccolo1.5** · [4B](https://huggingface.co/agentscope-ai/Piccolo1.5-4B) · [9B](https://huggingface.co/agentscope-ai/Piccolo1.5-9B) · [27B](https://huggingface.co/agentscope-ai/Piccolo1.5-27B)
+
+These multimodal models can answer several questions about one observation in a single forward pass, locate an object on screen and explain a choice on request. Each model card includes a working example.
+
+### Earlier releases
+
+The original checkpoints and text GGUF releases are available in the following formats.
 
 | Model | Complete Safetensors | BF16 GGUF | Q8_0 GGUF | Q4_K_M GGUF |
 | --- | --- | --- | --- | --- |
@@ -31,7 +38,7 @@ The foundation checkpoints and text GGUF releases are available in the following
 
 The `-BF16` GGUFs are converted directly from the complete checkpoints; some normalization and recurrent-state tensors remain F32. Q8_0 and Q4_K_M trade size for numerical precision. Download **every GGUF shard** into one directory. [Model guide and download details](docs/MODELS.md).
 
-For multimodal input, use a Piccolo-VL checkpoint:
+Earlier Piccolo-VL checkpoints also support multimodal input.
 
 - [Piccolo-0.8B-VL](https://huggingface.co/agentscope-ai/Piccolo-0.8B-VL)
 - [Piccolo-2B-VL](https://huggingface.co/agentscope-ai/Piccolo-2B-VL)
@@ -43,7 +50,13 @@ For multimodal input, use a Piccolo-VL checkpoint:
 
 ## Deployment
 
-### Transformers
+### Piccolo1.5
+
+Use [Transformers](inference/hf/README.md) to score candidates and optionally explain the selected answer. Enable [`rationale`](inference/hf/README.md#rationale) on a `choice`, `noul` or `score` question. The `point` and `box` types do not accept this option.
+
+For serving, see the [SGLang guide](inference/sglang/README.md). The reported scores use [size-specific Loop schedules](evaluation/README.md#piccolo15-inference-settings). Use Transformers for explanations with bidirectional or Loop checkpoints.
+
+### Transformers examples for earlier models
 
 **Piccolo-4B/9B/27B**
 
@@ -122,18 +135,32 @@ with torch.inference_mode():
 
 ### SGLang
 
-See [Inference](https://github.com/agentscope-ai/Piccolo/tree/main/inference).
+See [the SGLang serving guide](inference/sglang/README.md) for startup and the request format. SGLang [rationale generation](inference/sglang/README.md#rationale) requires a causal, non-loop Piccolo checkpoint.
 
 ## Evaluation
 
-| Model | Vision Full | Vision Public | Vision Private | Text Full | Text Public | JevBench-231 | HarnessJevBench Hard | DataJevBench |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| **Piccolo-27B-VL** | **76.77** | **81.17** | **72.37** | — | — | — | — | — |
-| Piccolo-9B-VL | 68.35 | 71.67 | 65.04 | — | — | — | — | — |
-| Piccolo-4B-VL | 67.46 | 71.42 | 63.49 | — | — | — | — | — |
-| Piccolo-27B | — | — | — | 68.40 | 68.08 | 92.21% | 84.41% | 82.60% |
-| Piccolo-9B | — | — | — | 57.34 | 60.30 | 89.61% | 70.68% | 69.20% |
-| Piccolo-4B | — | — | — | 50.00 | 57.14 | 87.01% | 63.22% | 71.20% |
+### Piccolo1.5 across 79 benchmarks
+
+| Model | Text (43) | Multimodal (20) | Cybersecurity (16) | Overall | Δ vs. 1.0 | Group rank |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Piccolo1.5-4B | 73.03 | 64.54 | 48.96 | **62.18** | +6.10 | 1 / 12 |
+| Piccolo1.5-9B | 74.43 | 63.52 | 46.49 | **61.48** | +3.29 | 1 / 12 |
+| Piccolo1.5-27B | 79.69 | 72.79 | 67.28 | **73.25** | +4.57 | 1 / 14 |
+
+The overall score gives equal weight to 18 capabilities, six per domain. Cybersecurity uses the public split of Cyber v0.3.4. Gains compare each model with Piccolo1.0 at the same size. Ranks are within size groups. [Report tables](https://decisionplayground.agentscope.io/piccolo-v1-5.html#general) · [Detailed results](evaluation/README.md)
+
+### Decision Index and application benchmarks
+
+Text Full and Text Public are scores on the full and public splits of the Decision Index text leaderboard. The last three columns show application accuracy. A dash means no score is reported here.
+
+| Model | Text Full | Text Public | JevBench-231 | HarnessJevBench Hard | DataJevBench |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Piccolo1.5-27B | — | — | 95.24% | 85.93% | 85.00% |
+| Piccolo1.5-9B | — | — | 90.91% | 70.00% | 74.20% |
+| Piccolo1.5-4B | — | — | 87.45% | 63.56% | 73.20% |
+| Piccolo-27B | 68.40 | 68.08 | 92.21% | 84.41% | 82.60% |
+| Piccolo-9B | 57.34 | 60.30 | 89.61% | 70.68% | 69.20% |
+| Piccolo-4B | 50.00 | 57.14 | 87.01% | 63.22% | 71.20% |
 
 Piccolo benchmark results. [Results and source data](evaluation/README.md) · [Live leaderboard](https://decisionplayground.agentscope.io/).
 
@@ -190,7 +217,7 @@ Piccolo is integrated into **[QwenPaw main](https://github.com/agentscope-ai/Qwe
 
 Starting the model does not enable these features. The managed local runtime serves **one model at a time**; chat can use another provider. Review keeps its native thresholds and human-approval fallback. [Setup screenshots](assets/qwenpaw/README.md).
 
-Piccolo reads candidate-token logits directly with bidirectional prompt attention in full-attention layers and unchanged linear attention. It generates no answer text. The native `/v1/systemone` endpoint returns structured results. Stock causal chat completion does not implement this contract. [Inference overview and request format](inference/README.md).
+Piccolo reads candidate-token logits directly with bidirectional prompt attention in full-attention layers and unchanged linear attention. The scoring step requires no text generation. The native `/v1/systemone` endpoint returns structured results. Stock causal chat completion does not implement this contract. [Inference overview and request format](inference/README.md).
 
 ## Run the Arena
 

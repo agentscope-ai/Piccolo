@@ -1,0 +1,311 @@
+{
+  "source": "Piccolo-1.5: Multimodal Decision Models through Recursive Self-Improvement",
+  "source_tables": [
+    3,
+    6,
+    7,
+    8
+  ],
+  "scale": [
+    0,
+    100
+  ],
+  "benchmark_counts": {
+    "text": 43,
+    "multimodal": 20,
+    "cybersecurity": 16
+  },
+  "aggregation": "Average benchmarks within each capability, then average the 18 capability scores equally. Each domain covers six capabilities. Ranks are within size groups and use unrounded results.",
+  "cybersecurity_split": "Cyber v0.3.4 Public",
+  "summary": [
+    {
+      "model": "Piccolo1.0-4B",
+      "version": "1.0",
+      "size": "4B",
+      "text": 66.84,
+      "multimodal": 57.1,
+      "cybersecurity": 44.3,
+      "overall": 56.08,
+      "rank": 5,
+      "group_size": 12,
+      "benchmark_first": 5,
+      "benchmark_top3": 21,
+      "avg_rank": 6.06,
+      "avg_rank_place": 6
+    },
+    {
+      "model": "Piccolo1.5-4B",
+      "version": "1.5",
+      "size": "4B",
+      "text": 73.03,
+      "multimodal": 64.54,
+      "cybersecurity": 48.96,
+      "overall": 62.18,
+      "rank": 1,
+      "group_size": 12,
+      "benchmark_first": 14,
+      "benchmark_top3": 47,
+      "avg_rank": 2.89,
+      "avg_rank_place": 1,
+      "text_gain": 6.19,
+      "multimodal_gain": 7.44,
+      "cybersecurity_gain": 4.66,
+      "overall_gain": 6.1,
+      "model_repo": "agentscope-ai/Piccolo1.5-4B"
+    },
+    {
+      "model": "Piccolo1.0-9B",
+      "version": "1.0",
+      "size": "9B",
+      "text": 69.58,
+      "multimodal": 62.04,
+      "cybersecurity": 42.95,
+      "overall": 58.19,
+      "rank": 3,
+      "group_size": 12,
+      "benchmark_first": 2,
+      "benchmark_top3": 22,
+      "avg_rank": 5.22,
+      "avg_rank_place": 5
+    },
+    {
+      "model": "Piccolo1.5-9B",
+      "version": "1.5",
+      "size": "9B",
+      "text": 74.43,
+      "multimodal": 63.52,
+      "cybersecurity": 46.49,
+      "overall": 61.48,
+      "rank": 1,
+      "group_size": 12,
+      "benchmark_first": 15,
+      "benchmark_top3": 43,
+      "avg_rank": 3.33,
+      "avg_rank_place": 1,
+      "text_gain": 4.85,
+      "multimodal_gain": 1.48,
+      "cybersecurity_gain": 3.54,
+      "overall_gain": 3.29,
+      "model_repo": "agentscope-ai/Piccolo1.5-9B"
+    },
+    {
+      "model": "Piccolo1.0-27B",
+      "version": "1.0",
+      "size": "27B",
+      "text": 76.42,
+      "multimodal": 72.31,
+      "cybersecurity": 57.3,
+      "overall": 68.68,
+      "rank": 8,
+      "group_size": 14,
+      "benchmark_first": 1,
+      "benchmark_top3": 16,
+      "avg_rank": 8.0,
+      "avg_rank_place": 11
+    },
+    {
+      "model": "Piccolo1.5-27B",
+      "version": "1.5",
+      "size": "27B",
+      "text": 79.69,
+      "multimodal": 72.79,
+      "cybersecurity": 67.28,
+      "overall": 73.25,
+      "rank": 1,
+      "group_size": 14,
+      "benchmark_first": 19,
+      "benchmark_top3": 40,
+      "avg_rank": 4.0,
+      "avg_rank_place": 1,
+      "text_gain": 3.27,
+      "multimodal_gain": 0.48,
+      "cybersecurity_gain": 9.98,
+      "overall_gain": 4.57,
+      "model_repo": "agentscope-ai/Piccolo1.5-27B"
+    }
+  ],
+  "standalone": [
+    {
+      "benchmark": "JevBench 231",
+      "metric": "Accuracy",
+      "count": 231,
+      "4B": 87.45,
+      "9B": 90.91,
+      "27B": 95.24
+    },
+    {
+      "benchmark": "OpenDecisions",
+      "metric": "Capability score",
+      "count": 2352,
+      "4B": 79.83,
+      "9B": 81.97,
+      "27B": 87.37
+    },
+    {
+      "benchmark": "MMDM",
+      "metric": "Single-answer accuracy",
+      "count": 4112,
+      "4B": 68.9,
+      "9B": 70.55,
+      "27B": 81.15
+    },
+    {
+      "benchmark": "DecisionPivot Core",
+      "metric": "Accuracy",
+      "count": 7800,
+      "4B": 69.41,
+      "9B": 73.76,
+      "27B": 87.58
+    },
+    {
+      "benchmark": "DecideBench v2",
+      "metric": "Accuracy",
+      "count": 450,
+      "4B": 83.78,
+      "9B": 87.56,
+      "27B": 91.56
+    },
+    {
+      "benchmark": "JevAdvBench",
+      "metric": "Clean accuracy",
+      "count": 862,
+      "4B": 91.76,
+      "9B": 93.04,
+      "27B": 93.85
+    },
+    {
+      "benchmark": "HarnessJevBench Hard",
+      "metric": "Workflow accuracy",
+      "count": 295,
+      "4B": 63.56,
+      "9B": 70.0,
+      "27B": 85.93
+    },
+    {
+      "benchmark": "DataJevBench",
+      "metric": "Accuracy",
+      "count": 500,
+      "4B": 73.2,
+      "9B": 74.2,
+      "27B": 85.0
+    },
+    {
+      "benchmark": "AgentDecisionBench L2 Shift",
+      "metric": "Macro accuracy",
+      "count": 100,
+      "4B": 90.26,
+      "9B": 93.52,
+      "27B": 95.45
+    },
+    {
+      "benchmark": "VisualDecisionBench",
+      "metric": "Hard accuracy",
+      "count": 1402,
+      "4B": 84.71,
+      "9B": 85.24,
+      "27B": 88.82
+    },
+    {
+      "benchmark": "JevOCRBench",
+      "metric": "AUROC",
+      "count": 2267,
+      "4B": 81.66,
+      "9B": 85.3,
+      "27B": 95.88
+    },
+    {
+      "benchmark": "COCO-12",
+      "metric": "Exact set match",
+      "count": 4952,
+      "4B": 75.28,
+      "9B": 74.47,
+      "27B": 67.06
+    },
+    {
+      "benchmark": "RefCOCO+",
+      "metric": "IoU ≥ 0.5",
+      "count": 1500,
+      "4B": 54.27,
+      "9B": 45.0,
+      "27B": 78.93
+    },
+    {
+      "benchmark": "ScreenSpot v2",
+      "metric": "Point or status",
+      "count": 1272,
+      "4B": 42.14,
+      "9B": 31.53,
+      "27B": 63.36
+    },
+    {
+      "benchmark": "OSWorld-G",
+      "metric": "Point or refusal",
+      "count": 564,
+      "4B": 19.5,
+      "9B": 13.48,
+      "27B": 33.33
+    },
+    {
+      "benchmark": "AndroidControl",
+      "metric": "Full action, IDD High",
+      "count": 3853,
+      "4B": 55.15,
+      "9B": 57.49,
+      "27B": 71.53
+    },
+    {
+      "benchmark": "Mind2Web",
+      "metric": "Step success",
+      "count": 1256,
+      "4B": 29.22,
+      "9B": 31.45,
+      "27B": 43.71
+    },
+    {
+      "benchmark": "WebLINX",
+      "metric": "Unconditional, test IID",
+      "count": 2013,
+      "4B": 14.73,
+      "9B": 12.2,
+      "27B": 18.21
+    }
+  ],
+  "cybersecurity": [
+    {
+      "capability": "Authorization",
+      "4B": 69.53,
+      "9B": 48.71,
+      "27B": 73.17
+    },
+    {
+      "capability": "Context and memory",
+      "4B": 56.25,
+      "9B": 57.56,
+      "27B": 60.26
+    },
+    {
+      "capability": "Tool safety",
+      "4B": 40.1,
+      "9B": 41.37,
+      "27B": 58.43
+    },
+    {
+      "capability": "Data and privacy",
+      "4B": 26.57,
+      "9B": 18.16,
+      "27B": 71.07
+    },
+    {
+      "capability": "Execution and output",
+      "4B": 45.19,
+      "9B": 49.37,
+      "27B": 63.76
+    },
+    {
+      "capability": "Agent collaboration",
+      "4B": 56.12,
+      "9B": 63.77,
+      "27B": 77.0
+    }
+  ]
+}
