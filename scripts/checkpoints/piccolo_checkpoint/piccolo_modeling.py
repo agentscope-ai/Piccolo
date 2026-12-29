@@ -222,7 +222,7 @@ class PiccoloModel(Qwen3_5ForConditionalGeneration):
         with torch.autocast(device_type=readout.device.type, enabled=False):
             weights = self.lm_head.weight[ids].float()
             candidates = torch.bmm(weights, readout.float().unsqueeze(-1)).squeeze(-1)
-            probabilities = candidates.softmax(-1)
+            probabilities = (candidates / self.config.decision_temperature).softmax(-1)
         return candidates, probabilities, ids
 
     def _next_greedy_tokens(self, step_hidden: torch.Tensor) -> torch.Tensor:

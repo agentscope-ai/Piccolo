@@ -92,6 +92,7 @@ def write_hf_inference_assets(
     model_type="piccolo_qwen3_5",
     loop_config=None,
     attention_mode=None,
+    decision_temperature=None,
 ):
     if model_type not in MODEL_TYPES:
         raise ValueError("Only Piccolo exports are supported")
@@ -112,6 +113,8 @@ def write_hf_inference_assets(
     else:
         causal = attention_mode == "causal"
     config["text_config"]["is_causal"] = causal
+    if decision_temperature is not None:
+        config["decision_temperature"] = decision_temperature
     config.update(
         model_type=model_type,
         architectures=[name + "Model"],
@@ -250,7 +253,7 @@ def _validate_checkpoint(directory, *, expected_model_type=None):
 
 def convert(
     source, output, *, template, image_size, max_length=None, model_type=None, loop_config=None,
-    attention_mode=None,
+    attention_mode=None, decision_temperature=None,
 ):
     source, output = Path(source).resolve(), Path(output).resolve()
     if not source.is_dir() or output == source or source in output.parents:
@@ -307,6 +310,7 @@ def convert(
             model_type=model_type,
             loop_config=loop_config,
             attention_mode=attention_mode,
+            decision_temperature=decision_temperature,
         )
         validate_checkpoint(output)
     except Exception:
@@ -329,6 +333,10 @@ def main():
     migrate.add_argument("--image-min-pixels", type=int, required=True)
     migrate.add_argument("--image-max-pixels", type=int, required=True)
     migrate.add_argument("--max-length", type=int)
+    migrate.add_argument(
+        "--decision-temperature", type=float,
+        help="Temperature for candidate probabilities (default: preserve checkpoint value or 1.0)",
+    )
     migrate.add_argument("--model-type", choices=tuple(MODEL_TYPES))
     migrate.add_argument(
         "--attention-mode", choices=("bidirectional", "causal"),
@@ -414,6 +422,7 @@ def main():
                 max_length=args.max_length,
                 model_type=args.model_type,
                 attention_mode=args.attention_mode,
+                decision_temperature=args.decision_temperature,
                 loop_config=(
                     json.loads(args.loop_config.read_text())
                     if args.loop_config is not None

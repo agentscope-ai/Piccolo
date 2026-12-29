@@ -154,7 +154,8 @@ class PiccoloServing(SystemOneServing):
     async def _score_questions(self, adapted_request, processed, raw_request):
         standard_questions, grounding_tasks, _, questions = processed
         temperature = (
-            1.0 if self.decision_config is None else self.decision_config["temperature"]
+            getattr(self.tokenizer_manager.model_config.hf_config, "decision_temperature", 1.0)
+            if self.decision_config is None else self.decision_config["temperature"]
         )
         _, _, result = await self._score(
             adapted_request=adapted_request,

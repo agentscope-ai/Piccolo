@@ -39,6 +39,14 @@ python scripts/checkpoints/checkpoint.py convert /models/Qwen35-source /models/P
   --image-min-pixels 65536 --image-max-pixels 1638400 --max-length 32768
 ```
 
+### Decision temperature (HF and SGLang)
+
+Pass `--decision-temperature 1.3965` to store a global calibration temperature
+in `config.json`. Candidate probabilities use `softmax(logits / decision_temperature)`.
+HF returns the original logits. Rationale decoding stays greedy. Re-exporting
+preserves the existing temperature unless overridden. The default is 1.0.
+An explicit SGLang decision configuration takes precedence.
+
 ### Causal Attention (HF and SGLang)
 
 The export option `--attention-mode causal` makes the language model's
