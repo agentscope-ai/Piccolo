@@ -184,6 +184,51 @@ the following entries can appear under `answers`:
 }
 ```
 
+### Rationale
+
+Set `"rationale": true` on a `choice`, `noul`, or `score` question to generate
+a rationale for the selected answer. Omit the field or set `"rationale": false`
+for scoring only. The `point` and `box` question types do not accept this field.
+
+```bash
+curl --fail-with-body http://127.0.0.1:18604/v1/systemone \
+  -H 'Content-Type: application/json' \
+  -d '{"model":"Piccolo","state":"The sky is blue.","questions":{"q":{"type":"noul","instructions":"Is the sky blue?","rationale":true}}}'
+```
+
+When enabled on a question, `answers[qid]` keeps its original scoring fields
+unchanged and adds:
+
+- `rationale`: decoded explanation text conditioned on the winning
+  candidate token and the fixed guide prefix `"\n\n接下来分析原因："`.
+- `rationale_finish_reason`: `"stop"` or `"length"`.
+
+By default, the server waits for all rationales and returns one JSON response.
+Set `"stream": true` at the request root to receive Server-Sent Events (SSE):
+
+```bash
+curl -N --fail-with-body http://127.0.0.1:18604/v1/systemone \
+  -H 'Content-Type: application/json' \
+  -d '{"model":"Piccolo","stream":true,"state":"The sky is blue.","questions":{"q":{"type":"noul","instructions":"Is the sky blue?","rationale":true}}}'
+```
+
+- `answers` contains `model` and the scored `answers` for choice, noul and score
+  questions. It is sent before rationale generation or further grounding
+  rounds. Grounding-only requests skip this event.
+- `result` contains the full JSON response, including rationales, grounding
+  results and final `usage`. The stream then closes.
+- If processing fails after streaming starts, `error` replaces `result`.
+
+Decoding uses greedy generation (`temperature=0`) up to `2048` new tokens
+(clipped to the remaining context length; an error is raised if no budget
+remains), stops at `<|im_end|>` or tokenizer EOS, and adds generated tokens to
+`usage.output_tokens`.
+
+In SGLang, `rationale` requires a **causal non-loop Piccolo checkpoint**
+(`model_type="piccolo_qwen3_5"` with `text_config.is_causal=true`) exported with
+the current checkpoint tools. To generate rationales with bidirectional
+(`is_causal=false`) or `PiccoloLoop` checkpoints, use HF inference.
+
 ## Runtime constraints
 
 The plugin adapts only explicitly tagged Piccolo and PiccoloLoop checkpoints;

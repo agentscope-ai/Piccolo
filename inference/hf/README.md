@@ -78,13 +78,50 @@ Inputs contain `state`, `questions` and optional `assets`. They do not need the
 | `item.inputs` | Encoded tensors ready to pass to the model |
 | `result.logits` | Candidate scores |
 | `result.probabilities` | Probabilities normalized over the candidate set |
+| `result.rationale_ids` | Tuple of 1D generated token-ID tensors when `rationale` is enabled, otherwise `None` |
+| `result.rationale_finish_reason` | Tuple of `"stop"` / `"length"` finish reasons when `rationale` is enabled, otherwise `None` |
 
 Candidate projection uses only the requested LM-head rows. Projection and softmax
 run in FP32 with autocast disabled; the backbone retains its configured dtype.
 This policy also applies to PiccoloLoop.
 
-HF `noul` probabilities use false, true order. The model does not generate answer
-tokens, and the checkpoint's processor rejects prompts exceeding its context limit.
+HF `noul` probabilities use false, true order. By default the model does not
+generate answer tokens, and the checkpoint's processor rejects prompts exceeding
+its context limit.
+
+### Rationale
+
+Set `"rationale": True` on a `choice`, `noul`, or `score` question to generate
+a rationale for the selected answer. The default is `False`. The `point` and
+`box` question types do not accept this field.
+
+```python
+payload = {
+    "state": "The sky is blue.",
+    "questions": {
+        "q": {
+            "type": "noul",
+            "instructions": "Is the sky blue?",
+            "rationale": True,
+        }
+    },
+}
+with torch.inference_mode():
+    for item in processor.encode_request(payload):
+        result = model(**item.inputs.to(model.device))
+        text = processor.decode_rationale(result.rationale_ids[0])
+        print(item.question_id, result.rationale_finish_reason[0], text)
+```
+
+Scoring probabilities remain unchanged because stage 1 scores the original prompt
+before appending the selected letter and guide prefix. Generation uses greedy
+decoding up to `2048` tokens (clipped to the remaining `max_length` budget; an
+error is raised if no budget remains) and stops on `<|im_end|>` or the
+tokenizer's EOS token. Both bidirectional (`is_causal=False`) and causal
+(`is_causal=True`) checkpoints are supported: `PiccoloModel` uses two-stage
+KV/GDN caching (preserving bidirectional prompt attention and causal suffix
+attention), while `PiccoloLoopModel` runs uncached token-by-token Prefix-LM
+forward passes while reusing encoded vision features.
 
 ## Point and BBox
 

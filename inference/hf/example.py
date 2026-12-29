@@ -9,7 +9,14 @@ dtype = torch.bfloat16
 
 payload = {
     "state": "The sky is blue.",
-    "questions": {"q": {"type": "noul", "instructions": "Is the sky blue?"}},
+    "questions": {
+        "q": {
+            "type": "noul",
+            "instructions": "Is the sky blue?",
+            # Set "rationale": True to generate a rationale after scoring.
+            "rationale": False,
+        }
+    },
 }
 
 processor = AutoProcessor.from_pretrained(model_path, trust_remote_code=True)
@@ -24,3 +31,9 @@ with torch.inference_mode():
     for item in processor.encode_request(payload):
         result = model(**item.inputs.to(model.device))
         print(item.question_id, item.option_keys, result.logits, result.probabilities)
+        if result.rationale_ids is not None:
+            print(
+                item.question_id,
+                result.rationale_finish_reason[0],
+                processor.decode_rationale(result.rationale_ids[0]),
+            )

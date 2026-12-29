@@ -39,6 +39,14 @@ python scripts/checkpoints/checkpoint.py convert /models/Qwen35-source /models/P
   --image-min-pixels 65536 --image-max-pixels 1638400 --max-length 32768
 ```
 
+### Decision temperature (HF and SGLang)
+
+Pass `--decision-temperature 1.3965` to store a global calibration temperature
+in `config.json`. Candidate probabilities use `softmax(logits / decision_temperature)`.
+HF returns the original logits. Rationale decoding stays greedy. Re-exporting
+preserves the existing temperature unless overridden. The default is 1.0.
+An explicit SGLang decision configuration takes precedence.
+
 ### Causal Attention (HF and SGLang)
 
 The export option `--attention-mode causal` makes the language model's
@@ -69,9 +77,8 @@ Defaults and migration:
 - Both Transformers and the Piccolo SGLang plugin read the field at model
   load time. No extra server flag is needed.
 
-Load a causal export like any other Piccolo checkpoint; it remains a single
-classification forward pass over the full prompt, without generation, thinking or
-KV cache:
+Load a causal export like any other Piccolo checkpoint. By default, the model
+scores the full prompt in one forward pass without generating any tokens.
 
 ```python
 from transformers import AutoConfig, AutoModel, AutoProcessor
@@ -94,8 +101,34 @@ with torch.inference_mode():
         print(item.question_id, item.option_keys, probabilities)
 ```
 
-### Scoring several questions in one request (HF)
+### Rationale (HF)
 
+Piccolo and PiccoloLoop can generate rationales with either bidirectional or
+causal attention. No conversion flag is needed. If your checkpoint uses the
+old field name, re-export it to update the bundled processor and model code.
+
+Set `"rationale": True` on each `choice`, `noul`, or `score` question that
+needs an explanation. The model scores the original prompt first, then appends
+the winning candidate letter and a guide prefix to generate the explanation.
+This leaves the probabilities unchanged. With the payload above:
+
+```python
+payload["questions"]["q"]["rationale"] = True
+with torch.inference_mode():
+    for item in processor.encode_request(payload):
+        result = model(**item.inputs.to(model.device))
+        print(item.question_id, item.option_keys, result.probabilities[0])
+        if result.rationale_ids is not None:
+            text = processor.decode_rationale(result.rationale_ids[0])
+            print(result.rationale_finish_reason[0], text)
+```
+
+Both rationale fields are `None` for questions with generation disabled.
+Greedy decoding ends with `"stop"` on `<|im_end|>` or EOS, or `"length"` when
+it reaches 2,048 tokens or the remaining `--max-length` budget, whichever is
+smaller. Encoding fails if the prompt, letter and guide leave no room to generate.
+
+### Scoring several questions in one request (HF)
 
 Reuse the HF `processor` and `model` loaded above. `encode_request` preprocesses
 any images once and returns one item per question. Run the model once per item
