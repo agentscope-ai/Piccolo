@@ -5,23 +5,30 @@
 <p align="center">
   <a href="https://decisionplayground.agentscope.io/">🌐 Decision</a> ·
   <a href="https://github.com/agentscope-ai/Piccolo"><img src="assets/brands/github.svg" width="20" height="20" alt=""> GitHub</a> ·
-  <a href="https://huggingface.co/agentscope-ai/Piccolo-27B"><img src="assets/brands/huggingface.svg" width="20" height="20" alt=""> Hugging Face</a> ·
+  <a href="https://huggingface.co/agentscope-ai/Piccolo1.5-27B"><img src="assets/brands/huggingface.svg" width="20" height="20" alt=""> Hugging Face</a> ·
   <a href="https://www.modelscope.cn/models/AgentScope/Piccolo-27B"><img src="assets/brands/modelscope.png" width="20" height="20" alt=""> ModelScope</a>
 </p>
-<p align="center"><a href="README.md">English</a> / 简体中文 · <a href="docs/piccolo-blog.md">发布 Blog</a> · <a href="docs/MODELS.md">模型说明</a> · <a href="LICENSE">Apache-2.0</a></p>
+<p align="center"><a href="README.md">English</a> / 简体中文 · <a href="https://decisionplayground.agentscope.io/piccolo-v1-5.html">Piccolo1.5 发布博客</a> · <a href="docs/MODELS.md">模型说明</a> · <a href="LICENSE">Apache-2.0</a></p>
 
-Piccolo 是一个 **4B、9B、27B 决策模型系列**。给定当前状态、问题与候选项，它返回程序可以直接使用的结构化判断与候选概率，适用于工具审核、上下文筛选、数据工作流和交互环境。访问 [Decision 官网](https://decisionplayground.agentscope.io/)体验，或通过 QwenPaw 在本地使用。
+Piccolo 是一个 **4B、9B、27B 决策模型系列**。给定当前状态、问题与候选项，它返回程序可以直接使用的结构化判断与候选概率，适用于工具审核、上下文筛选、数据工作流和交互环境。访问 [Decision Playground](https://decisionplayground.agentscope.io/) 体验，或通过 QwenPaw 在本地使用。
 
 ## News
 
-- **October 30, 2026** — [Piccolo v1.0.0](https://github.com/agentscope-ai/Piccolo/tree/v1.0.0) released the 4B, 9B and 27B decision models.
-- **November 8, 2026** — We released Piccolo-VL checkpoints in [4B](https://huggingface.co/agentscope-ai/Piccolo-4B-VL), [9B](https://huggingface.co/agentscope-ai/Piccolo-9B-VL) and [27B](https://huggingface.co/agentscope-ai/Piccolo-27B-VL) sizes.
-- **2026 年 11 月 12 日**，**Piccolo-27B-VL 以 75.59 分位列 Decision Index Vision Full 第 1**。Piccolo-9B-VL 和 Piccolo-4B-VL 分别得分 68.35 和 67.46。[榜单快照](https://huggingface.co/spaces/multimodalart/jev-decision-index/blob/44be00f395c5af148320e9781945fe6ef4351283/data/vision.json)
+- **[Piccolo1.5](https://decisionplayground.agentscope.io/piccolo-v1-5.html) 发布！** 在 79 项评测中，4B、9B 和 27B 三款多模态决策模型的综合均分均位列同规模组第一。[评测结果](evaluation/README.md) · [在线体验](https://decisionplayground.agentscope.io/)
 - **2026 年 12 月 4 日**，**Piccolo-27B-VL 以 76.77 分位列 Decision Index Vision Full 第 1**，较前版提高 1.18 分。[官方 Vision 榜单](https://huggingface.co/datasets/multimodalart/decision-index-vision-leaderboard)
+- **2026 年 11 月 12 日**，**Piccolo-27B-VL 以 75.59 分位列 Decision Index Vision Full 第 1**。Piccolo-9B-VL 和 Piccolo-4B-VL 分别得分 68.35 和 67.46。[榜单快照](https://huggingface.co/spaces/multimodalart/jev-decision-index/blob/44be00f395c5af148320e9781945fe6ef4351283/data/vision.json)
+- **2026 年 11 月 8 日**，Piccolo-VL 发布了 [4B](https://huggingface.co/agentscope-ai/Piccolo-4B-VL)、[9B](https://huggingface.co/agentscope-ai/Piccolo-9B-VL) 和 [27B](https://huggingface.co/agentscope-ai/Piccolo-27B-VL) 三款模型。
+- **2026 年 10 月 30 日**，[Piccolo v1.0.0](https://github.com/agentscope-ai/Piccolo/tree/v1.0.0) 发布 4B、9B 和 27B 三款决策模型。
 
 ## 模型下载
 
-模型 checkpoints 与 GGUF 版可从如下链接下载：
+**Piccolo1.5** · [4B](https://huggingface.co/agentscope-ai/Piccolo1.5-4B) · [9B](https://huggingface.co/agentscope-ai/Piccolo1.5-9B) · [27B](https://huggingface.co/agentscope-ai/Piccolo1.5-27B)
+
+这三款多模态模型能在一次前向计算中回答关于同一份材料的多个问题，也能在屏幕上定位目标，并按需解释已作出的选择。各模型卡附有运行示例。
+
+### 历史版本
+
+初代模型与 GGUF 版本的下载链接如下。
 
 | 模型 | 完整 Safetensors | BF16 GGUF | Q8_0 GGUF | Q4_K_M GGUF |
 | --- | --- | --- | --- | --- |
@@ -31,7 +38,7 @@ Piccolo 是一个 **4B、9B、27B 决策模型系列**。给定当前状态、�
 
 `-BF16` GGUF 从完整 Safetensors 直接转换，部分归一化和递归状态张量保留 F32；Q8_0、Q4_K_M 用较小体积换取一定数值精度损失。下载分片模型时，须将**全部 GGUF 分片放在同一目录**。[完整模型说明、固定 revision 与限制](docs/MODELS.md)。
 
-多模态版本模型 checkpoint 对图像多模态问题表现更佳，可以从如下链接下载：
+此前发布的 Piccolo-VL 系列也支持多模态输入。
 
 - [Piccolo-0.8B-VL](https://huggingface.co/agentscope-ai/Piccolo-0.8B-VL)
 - [Piccolo-2B-VL](https://huggingface.co/agentscope-ai/Piccolo-2B-VL)
@@ -39,11 +46,17 @@ Piccolo 是一个 **4B、9B、27B 决策模型系列**。给定当前状态、�
 - [Piccolo-9B-VL](https://huggingface.co/agentscope-ai/Piccolo-9B-VL)
 - [Piccolo-27B-VL](https://huggingface.co/agentscope-ai/Piccolo-27B-VL)
 
-同时，[ModelScope / Piccolo-27B](https://www.modelscope.cn/models/AgentScope/Piccolo-27B) 已开放下载，全部 12 个 Piccolo 仓库收录在 [AgentScope 模型合集](https://www.modelscope.cn/collections/AgentScope/Piccolo)。
+同时，[ModelScope / Piccolo-27B](https://www.modelscope.cn/models/AgentScope/Piccolo-27B) 已开放下载，初代模型与 GGUF 版本的 12 个仓库收录在 [AgentScope 模型合集](https://www.modelscope.cn/collections/AgentScope/Piccolo)。
 
 ## 部署方法
 
-### 基于 transformers 部署
+### Piccolo1.5
+
+[Transformers 推理](inference/hf/README.md)默认返回决策结果。要在选定答案后生成解释，可在 `choice`、`noul` 或 `score` 问题中启用 [`rationale`](inference/hf/README.md#rationale)。`point` 和 `box` 不支持该选项。
+
+服务部署见 [SGLang 指南](inference/sglang/README.md)。技术报告采用[各尺寸对应的 Loop 配置](evaluation/README.md#piccolo15-inference-settings)进行评测。使用双向注意力或 Loop 模型生成解释时，请使用 Transformers。
+
+### 早期模型的 Transformers 示例
 
 **Piccolo-4B/9B/27B**
 
@@ -124,18 +137,32 @@ with torch.inference_mode():
 
 ### 基于 SGLang 部署
 
-参考 [推理](https://github.com/agentscope-ai/Piccolo/tree/main/inference)。
+服务启动与请求格式见 [SGLang 部署指南](inference/sglang/README.md)。SGLang 的[解释生成](inference/sglang/README.md#rationale)仅支持使用因果注意力且未启用 Loop 的 Piccolo 模型。
 
 ## 评测表现
 
-| Model | Vision Full | Vision Public | Vision Private | Text Full | Text Public | JevBench-231 | HarnessJevBench Hard | DataJevBench |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| **Piccolo-27B-VL** | **76.77** | **81.17** | **72.37** | — | — | — | — | — |
-| Piccolo-9B-VL | 68.35 | 71.67 | 65.04 | — | — | — | — | — |
-| Piccolo-4B-VL | 67.46 | 71.42 | 63.49 | — | — | — | — | — |
-| Piccolo-27B | — | — | — | 68.40 | 68.08 | 92.21% | 84.41% | 82.60% |
-| Piccolo-9B | — | — | — | 57.34 | 60.30 | 89.61% | 70.68% | 69.20% |
-| Piccolo-4B | — | — | — | 50.00 | 57.14 | 87.01% | 63.22% | 71.20% |
+### Piccolo1.5 在 79 项评测上的表现
+
+| 模型 | 文本 (43) | 多模态 (20) | 智能体安全 (16) | 综合均分 | 较 1.0 | 组内排名 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Piccolo1.5-4B | 73.03 | 64.54 | 48.96 | **62.18** | +6.10 | 1 / 12 |
+| Piccolo1.5-9B | 74.43 | 63.52 | 46.49 | **61.48** | +3.29 | 1 / 12 |
+| Piccolo1.5-27B | 79.69 | 72.79 | 67.28 | **73.25** | +4.57 | 1 / 14 |
+
+综合均分按 18 项能力等权计算，三个领域各占三分之一。智能体安全采用 Cyber v0.3.4 公开集。增幅和排名均在同一参数规模内比较。[技术报告数据](https://decisionplayground.agentscope.io/piccolo-v1-5.html#general) · [分项成绩](evaluation/README.md)
+
+### Decision Index 与应用评测
+
+Text Full 和 Text Public 分别为 Decision Index 文本榜的全量和公开集得分。后三列为应用评测准确率。横线表示本表未报告该项成绩。
+
+| Model | Text Full | Text Public | JevBench-231 | HarnessJevBench Hard | DataJevBench |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Piccolo1.5-27B | — | — | 95.24% | 85.93% | 85.00% |
+| Piccolo1.5-9B | — | — | 90.91% | 70.00% | 74.20% |
+| Piccolo1.5-4B | — | — | 87.45% | 63.56% | 73.20% |
+| Piccolo-27B | 68.40 | 68.08 | 92.21% | 84.41% | 82.60% |
+| Piccolo-9B | 57.34 | 60.30 | 89.61% | 70.68% | 69.20% |
+| Piccolo-4B | 50.00 | 57.14 | 87.01% | 63.22% | 71.20% |
 
 Piccolo 的评测成绩与 [结果数据](evaluation/README.md)同步，完整排名见 [在线榜单](https://decisionplayground.agentscope.io/)。
 
@@ -192,7 +219,7 @@ Piccolo 已集成到 **[QwenPaw 主分支](https://github.com/agentscope-ai/Qwen
 
 启动模型不会自动开启审核与压缩。内置 llama.cpp 同时运行**一个模型**，对话模型可以使用其他提供商。原生审批阈值和人工确认回退继续生效。[三步配置截图](assets/qwenpaw/README.md)。
 
-Piccolo 在全注意力层使用双向 prompt attention，保留线性注意力层计算，直接读取候选 token 的 logits 并归一化，通过原生 `/v1/systemone` 返回结果，不生成回答文本。普通因果聊天接口不实现这一协议。[推理总览与请求格式](inference/README.md)。
+Piccolo 在全注意力层使用双向 prompt attention，保留线性注意力层计算，直接读取候选 token 的 logits 并归一化，通过原生 `/v1/systemone` 返回结构化结果。决策本身无需生成回答文本。普通因果聊天接口不实现这一协议。[推理总览与请求格式](inference/README.md)。
 
 ## 本地运行 Arena
 
