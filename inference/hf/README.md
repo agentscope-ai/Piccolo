@@ -7,6 +7,10 @@ their model, processor and template from the checkpoint, without installing this
 repository's model definitions or serving plugin. See the overview for shared
 [inputs and outputs](../README.md#inputs-and-outputs).
 
+- **Score candidates** with [example.py](example.py) using the [Transformers instructions](#using-transformers).
+- **Explain a decision** by setting [`"rationale": True`](#rationale) in the same example.
+- **Locate a target** with [example_point_bbox.py](example_point_bbox.py) to draw the [Point and BBox](#point-and-bbox) on a screenshot.
+
 ## Installation
 
 ```bash

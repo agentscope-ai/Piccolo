@@ -1,5 +1,11 @@
 # Changelog
 
+## Piccolo1.5
+
+- Released 4B, 9B and 27B multimodal models for text and vision tasks. Published [results across 79 benchmarks](evaluation/README.md), including 16 cybersecurity benchmarks.
+- Added [Point and BBox](inference/hf/README.md#point-and-bbox) for locating targets in images and optional [rationales](inference/hf/README.md#rationale) for selected answers.
+- Updated the [serving plugin](inference/sglang/README.md) and [Docker image](docker/README.md) for SGLang 1.0.1.
+
 ## 2026-11-03 — Website source and reproducible tooling
 
 - Sync Arena with the latest website source and its 17-game playground.
