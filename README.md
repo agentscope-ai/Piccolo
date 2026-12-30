@@ -55,9 +55,9 @@ Earlier Piccolo-VL checkpoints also support multimodal input.
 
 | Feature | Example request | Result |
 | --- | --- | --- |
-| [`rationale`](inference/hf/README.md#rationale) | Would this tool call modify a file? | Candidate probabilities followed by an explanation of the selected answer |
-| [`point`](inference/sglang/README.md#point) | Where should I click the Settings button in this screenshot? | Normalized coordinates `x` and `y` |
-| [`box`](inference/sglang/README.md#box) | Find the Settings button in this screenshot. | Estimated bounds of the target region as `top, bottom, left, right` |
+| rationale | Would this tool call modify a file? | Candidate probabilities followed by an explanation of the selected answer |
+| point | Where should I click the Settings button in this screenshot? | Normalized coordinates `x` and `y` |
+| box | Find the Settings button in this screenshot. | Estimated bounds of the target region as `top, bottom, left, right` |
 
 ## Deployment
 
