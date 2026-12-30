@@ -137,6 +137,10 @@ with torch.inference_mode():
 
 See [the SGLang serving guide](inference/sglang/README.md) for startup and the request format. SGLang [rationale generation](inference/sglang/README.md#rationale) requires a causal, non-loop Piccolo checkpoint.
 
+### Docker
+
+Follow the [Docker guide](docker/README.md) to build the image, mount the checkpoint and start the SGLang service.
+
 ## Evaluation
 
 ### Piccolo1.5 across 79 benchmarks
@@ -249,6 +253,7 @@ Open **http://127.0.0.1:8080/**. See [Arena setup](arena/README.md), [API](arena
 | [arena/](arena/README.md) | Interactive application, shared engines, results and replays |
 | [arena/docs/WEBSITE.md](arena/docs/WEBSITE.md) | Bilingual website source, Method figures and local preview |
 | [examples/workflows/](examples/workflows/README.md) | 12 bilingual Harness and Data workflow examples |
+| [examples/osty/](examples/osty/README.md) | Audit agent inputs, outputs and tool calls with Osty |
 | [docs/piccolo-blog.md](docs/piccolo-blog.md) | Launch article used for social publishing |
 
 ## Reproduce and contribute

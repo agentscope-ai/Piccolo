@@ -139,6 +139,10 @@ with torch.inference_mode():
 
 服务启动与请求格式见 [SGLang 部署指南](inference/sglang/README.md)。SGLang 的[解释生成](inference/sglang/README.md#rationale)仅支持使用因果注意力且未启用 Loop 的 Piccolo 模型。
 
+### Docker
+
+按 [Docker 指南](docker/README.md)构建镜像、挂载模型权重并启动 SGLang 服务。
+
 ## 评测表现
 
 ### Piccolo1.5 在 79 项评测上的表现
@@ -251,6 +255,7 @@ bash scripts/run.sh
 | [arena/](arena/README.md) | 交互应用、引擎、榜单和回放 |
 | [arena/docs/WEBSITE.md](arena/docs/WEBSITE.md) | 双语官网源码、Method 图示与本地预览 |
 | [examples/workflows/](examples/workflows/README.md) | 12 个双语 Harness / Data 工作流案例 |
+| [examples/osty/](examples/osty/README.md) | 用 Osty 审查智能体的输入输出和工具调用 |
 | [docs/piccolo-blog.md](docs/piccolo-blog.md) | 公众号与小红书共用的发布母稿 |
 
 ## 复现与贡献
