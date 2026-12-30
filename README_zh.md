@@ -22,11 +22,12 @@ Piccolo 是一个 **4B、9B、27B 决策模型系列**。给定当前状态、�
 
 ## 模型下载
 
-**Piccolo1.5** · [4B](https://huggingface.co/agentscope-ai/Piccolo1.5-4B) · [9B](https://huggingface.co/agentscope-ai/Piccolo1.5-9B) · [27B](https://huggingface.co/agentscope-ai/Piccolo1.5-27B)
+从 Piccolo1.5 开始，我们将文本模型和视觉语言（VL）模型合并为一个系列。三款模型均支持文本和图像输入。每张模型卡都附有可运行的示例。
 
-这三款多模态模型能在一次前向计算中回答关于同一份材料的多个问题，也能在屏幕上定位目标，并按需解释已作出的选择。各模型卡附有运行示例。
+**从 Hugging Face 下载 Piccolo1.5** · [Piccolo1.5-4B](https://huggingface.co/agentscope-ai/Piccolo1.5-4B) · [Piccolo1.5-9B](https://huggingface.co/agentscope-ai/Piccolo1.5-9B) · [Piccolo1.5-27B](https://huggingface.co/agentscope-ai/Piccolo1.5-27B)
 
-### 历史版本
+<details>
+<summary>历史模型下载（Piccolo、GGUF 和 Piccolo-VL）</summary>
 
 初代模型与 GGUF 版本的下载链接如下。
 
@@ -48,15 +49,31 @@ Piccolo 是一个 **4B、9B、27B 决策模型系列**。给定当前状态、�
 
 同时，[ModelScope / Piccolo-27B](https://www.modelscope.cn/models/AgentScope/Piccolo-27B) 已开放下载，初代模型与 GGUF 版本的 12 个仓库收录在 [AgentScope 模型合集](https://www.modelscope.cn/collections/AgentScope/Piccolo)。
 
+</details>
+
+## Piccolo1.5 新能力
+
+| 能力 | 示例 | 返回结果 |
+| --- | --- | --- |
+| [`rationale` 决策解释](inference/hf/README.md#rationale) | 判断工具调用是否会修改文件，并解释原因 | 先给出候选概率，再解释选中的答案 |
+| [`point` 点定位](inference/sglang/README.md#point) | 在截图中找到“设置”按钮的点击位置 | 归一化坐标 `x` 和 `y` |
+| [`box` 框定位](inference/sglang/README.md#box) | 在截图中框出“设置”按钮 | 目标区域的估计边界 `top, bottom, left, right` |
+
+
 ## 部署方法
 
 ### Piccolo1.5
 
-[Transformers 推理](inference/hf/README.md)默认返回决策结果。要在选定答案后生成解释，可在 `choice`、`noul` 或 `score` 问题中启用 [`rationale`](inference/hf/README.md#rationale)。`point` 和 `box` 不支持该选项。
+Piccolo1.5 既可以用 Transformers 在本地推理，也可以用 SGLang 提供 HTTP 服务。
 
-服务部署见 [SGLang 指南](inference/sglang/README.md)。技术报告采用[各尺寸对应的 Loop 配置](evaluation/README.md#piccolo15-inference-settings)进行评测。使用双向注意力或 Loop 模型生成解释时，请使用 Transformers。
+- **[Transformers](inference/hf/README.md)** — 在 Python 中加载模型，直接运行推理。
+- **[SGLang](inference/sglang/README.md)** — 启动 HTTP 服务，通过 `/v1/systemone` 接口发送请求。
+- **[Docker](docker/README.md)** — 构建镜像并挂载 Piccolo1.5 模型权重，在容器中运行 SGLang。
 
-### 早期模型的 Transformers 示例
+### 早期模型
+
+<details>
+<summary>早期模型的 Transformers 部署示例</summary>
 
 **Piccolo-4B/9B/27B**
 
@@ -135,9 +152,7 @@ with torch.inference_mode():
         print(item.question_id, probabilities)
 ```
 
-### 基于 SGLang 部署
-
-服务启动与请求格式见 [SGLang 部署指南](inference/sglang/README.md)。SGLang 的[解释生成](inference/sglang/README.md#rationale)仅支持使用因果注意力且未启用 Loop 的 Piccolo 模型。
+</details>
 
 ### Docker
 

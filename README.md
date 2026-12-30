@@ -22,11 +22,12 @@ Piccolo is a family of **4B, 9B and 27B decision models**. Given a state, a ques
 
 ## Models
 
-**Piccolo1.5** · [4B](https://huggingface.co/agentscope-ai/Piccolo1.5-4B) · [9B](https://huggingface.co/agentscope-ai/Piccolo1.5-9B) · [27B](https://huggingface.co/agentscope-ai/Piccolo1.5-27B)
+Starting with Piccolo1.5, we unified the text and vision-language (VL) models into a single family. All three models support both text and image inputs. Each model card includes a working example.
 
-These multimodal models can answer several questions about one observation in a single forward pass, locate an object on screen and explain a choice on request. Each model card includes a working example.
+**Download Piccolo1.5 on Hugging Face** · [Piccolo1.5-4B](https://huggingface.co/agentscope-ai/Piccolo1.5-4B) · [Piccolo1.5-9B](https://huggingface.co/agentscope-ai/Piccolo1.5-9B) · [Piccolo1.5-27B](https://huggingface.co/agentscope-ai/Piccolo1.5-27B)
 
-### Earlier releases
+<details>
+<summary>Earlier downloads (Piccolo, GGUF and Piccolo-VL)</summary>
 
 The original checkpoints and text GGUF releases are available in the following formats.
 
@@ -48,15 +49,30 @@ Earlier Piccolo-VL checkpoints also support multimodal input.
 
 [Piccolo-27B](https://www.modelscope.cn/models/AgentScope/Piccolo-27B) is also available on ModelScope. The [AgentScope collection](https://www.modelscope.cn/collections/AgentScope/Piccolo) contains all 12 foundation and GGUF repositories.
 
+</details>
+
+## New Primitives in Piccolo1.5
+
+| Feature | Example request | Result |
+| --- | --- | --- |
+| [`rationale`](inference/hf/README.md#rationale) | Would this tool call modify a file? Explain why. | Candidate probabilities followed by an explanation of the selected answer |
+| [`point`](inference/sglang/README.md#point) | Where should I click the Settings button in this screenshot? | Normalized coordinates `x` and `y` |
+| [`box`](inference/sglang/README.md#box) | Draw a box around the Settings button in this screenshot. | Estimated bounds of the target region as `top, bottom, left, right` |
+
 ## Deployment
 
 ### Piccolo1.5
 
-Use [Transformers](inference/hf/README.md) to score candidates and optionally explain the selected answer. Enable [`rationale`](inference/hf/README.md#rationale) on a `choice`, `noul` or `score` question. The `point` and `box` types do not accept this option.
+Run Piccolo1.5 locally with Transformers or serve it over HTTP with SGLang.
 
-For serving, see the [SGLang guide](inference/sglang/README.md). The reported scores use [size-specific Loop schedules](evaluation/README.md#piccolo15-inference-settings). Use Transformers for explanations with bidirectional or Loop checkpoints.
+- **[Transformers](inference/hf/README.md)** — Load the model in Python and run inference directly.
+- **[SGLang](inference/sglang/README.md)** — Start an HTTP server and send requests to `/v1/systemone`.
+- **[Docker](docker/README.md)** — Build the image and mount a Piccolo1.5 checkpoint to run SGLang in a container.
 
-### Transformers examples for earlier models
+### Earlier models
+
+<details>
+<summary>Transformers examples for earlier Piccolo and Piccolo-VL checkpoints</summary>
 
 **Piccolo-4B/9B/27B**
 
@@ -133,9 +149,7 @@ with torch.inference_mode():
         print(item.question_id, probabilities)
 ```
 
-### SGLang
-
-See [the SGLang serving guide](inference/sglang/README.md) for startup and the request format. SGLang [rationale generation](inference/sglang/README.md#rationale) requires a causal, non-loop Piccolo checkpoint.
+</details>
 
 ### Docker
 
