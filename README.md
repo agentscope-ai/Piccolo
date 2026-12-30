@@ -14,7 +14,7 @@ Piccolo is a family of **4B, 9B and 27B decision models**. Given a state, a ques
 
 ## News
 
-- **[Piccolo1.5](https://decisionplayground.agentscope.io/piccolo-v1-5.html) is here!** Our 4B, 9B and 27B multimodal decision models lead their respective size groups by overall score across 79 benchmarks. [Results](evaluation/README.md) · [Try Piccolo](https://decisionplayground.agentscope.io/)
+- **December 30, 2026** — **[Piccolo1.5](https://decisionplayground.agentscope.io/piccolo-v1-5.html) is here!** Our 4B, 9B and 27B multimodal decision models lead their respective size groups by overall score across 79 benchmarks. [Results](evaluation/README.md) · [Try Piccolo](https://decisionplayground.agentscope.io/)
 - **December 4, 2026** — **Piccolo-27B-VL ranked first on Decision Index Vision Full (76.77)**, up 1.18 points from the previous checkpoint. [Official Vision leaderboard](https://huggingface.co/datasets/multimodalart/decision-index-vision-leaderboard)
 - **November 12, 2026** — **Piccolo-27B-VL ranked first on Decision Index Vision Full (75.59)**. Piccolo-9B-VL and Piccolo-4B-VL scored 68.35 and 67.46. [Leaderboard snapshot](https://huggingface.co/spaces/multimodalart/jev-decision-index/blob/44be00f395c5af148320e9781945fe6ef4351283/data/vision.json)
 - **November 8, 2026** — We released Piccolo-VL checkpoints in [4B](https://huggingface.co/agentscope-ai/Piccolo-4B-VL), [9B](https://huggingface.co/agentscope-ai/Piccolo-9B-VL) and [27B](https://huggingface.co/agentscope-ai/Piccolo-27B-VL) sizes.
