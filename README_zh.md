@@ -14,7 +14,7 @@ Piccolo 是一个 **4B、9B、27B 决策模型系列**。给定当前状态、�
 
 ## News
 
-- **[Piccolo1.5](https://decisionplayground.agentscope.io/piccolo-v1-5.html) 发布！** 在 79 项评测中，4B、9B 和 27B 三款多模态决策模型的综合均分均位列同规模组第一。[评测结果](evaluation/README.md) · [在线体验](https://decisionplayground.agentscope.io/)
+- **[Piccolo1.5](https://decisionplayground.agentscope.io/piccolo-v1-5.html) 发布！** 在 79 项评测中，4B、9B 和 27B 三款多模态决策模型的综合均分均位列各自对比组第一。[评测结果](evaluation/README.md) · [在线体验](https://decisionplayground.agentscope.io/)
 - **2026 年 12 月 4 日**，**Piccolo-27B-VL 以 76.77 分位列 Decision Index Vision Full 第 1**，较前版提高 1.18 分。[官方 Vision 榜单](https://huggingface.co/datasets/multimodalart/decision-index-vision-leaderboard)
 - **2026 年 11 月 12 日**，**Piccolo-27B-VL 以 75.59 分位列 Decision Index Vision Full 第 1**。Piccolo-9B-VL 和 Piccolo-4B-VL 分别得分 68.35 和 67.46。[榜单快照](https://huggingface.co/spaces/multimodalart/jev-decision-index/blob/44be00f395c5af148320e9781945fe6ef4351283/data/vision.json)
 - **2026 年 11 月 8 日**，Piccolo-VL 发布了 [4B](https://huggingface.co/agentscope-ai/Piccolo-4B-VL)、[9B](https://huggingface.co/agentscope-ai/Piccolo-9B-VL) 和 [27B](https://huggingface.co/agentscope-ai/Piccolo-27B-VL) 三款模型。
@@ -64,7 +64,7 @@ Piccolo 是一个 **4B、9B、27B 决策模型系列**。给定当前状态、�
 
 ### Piccolo1.5
 
-Piccolo1.5 既可以用 Transformers 在本地推理，也可以用 SGLang 提供 HTTP 服务。
+Piccolo1.5 支持用 Transformers 在本地推理，也支持用 SGLang 提供 HTTP 服务。默认分支加载 `PiccoloLoopModel`，按 `config.json` 中的设置重复执行指定层。`no-loop` 分支使用相同权重，加载 `PiccoloModel`，每层只执行一次。
 
 - **[Transformers](inference/hf/README.md)** — 在 Python 中加载模型，直接运行推理。
 - **[SGLang](inference/sglang/README.md)** — 启动 HTTP 服务，通过 `/v1/systemone` 接口发送请求。
@@ -164,11 +164,11 @@ with torch.inference_mode():
 
 | 模型 | 文本 (43) | 多模态 (20) | 智能体安全 (16) | 综合均分 | 较 1.0 | 组内排名 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Piccolo1.5-4B | 73.03 | 64.54 | 48.96 | **62.18** | +6.10 | 1 / 12 |
+| Piccolo1.5-4B | 73.03 | 64.54 | 48.96 | **62.18** | +6.10 | 1 / 15 |
 | Piccolo1.5-9B | 74.43 | 63.52 | 46.49 | **61.48** | +3.29 | 1 / 12 |
 | Piccolo1.5-27B | 79.69 | 72.79 | 67.28 | **73.25** | +4.57 | 1 / 14 |
 
-综合均分按 18 项能力等权计算，三个领域各占三分之一。智能体安全采用 Cyber v0.3.4 公开集。增幅和排名均在同一参数规模内比较。[技术报告数据](https://decisionplayground.agentscope.io/piccolo-v1-5.html#general) · [分项成绩](evaluation/README.md)
+综合均分按 18 项能力等权计算，三个领域各占三分之一。智能体安全分数来自论文评测时使用的 [Agent Cyber Decision Index](https://github.com/agentscope-ai/AgentCyberDecisionIndex) 公开集。增幅以同规模的 Piccolo1.0 为基准。4B 组包含 12 个检查点和 3 个 API 模型，9B 和 27B 组分别包含 12 个和 14 个检查点。[技术报告数据](https://decisionplayground.agentscope.io/piccolo-v1-5.html#general) · [分项成绩](evaluation/README.md)
 
 ### Decision Index 与应用评测
 

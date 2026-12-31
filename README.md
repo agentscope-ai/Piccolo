@@ -14,7 +14,7 @@ Piccolo is a family of **4B, 9B and 27B decision models**. Given a state, a ques
 
 ## News
 
-- **December 30, 2026** — **[Piccolo1.5](https://decisionplayground.agentscope.io/piccolo-v1-5.html) is here!** Our 4B, 9B and 27B multimodal decision models lead their respective size groups by overall score across 79 benchmarks. [Results](evaluation/README.md) · [Try Piccolo](https://decisionplayground.agentscope.io/)
+- **December 30, 2026** — **[Piccolo1.5](https://decisionplayground.agentscope.io/piccolo-v1-5.html) is here!** Our 4B, 9B and 27B multimodal decision models lead their respective comparison groups by overall score across 79 benchmarks. [Results](evaluation/README.md) · [Try Piccolo](https://decisionplayground.agentscope.io/)
 - **December 4, 2026** — **Piccolo-27B-VL ranked first on Decision Index Vision Full (76.77)**, up 1.18 points from the previous checkpoint. [Official Vision leaderboard](https://huggingface.co/datasets/multimodalart/decision-index-vision-leaderboard)
 - **November 12, 2026** — **Piccolo-27B-VL ranked first on Decision Index Vision Full (75.59)**. Piccolo-9B-VL and Piccolo-4B-VL scored 68.35 and 67.46. [Leaderboard snapshot](https://huggingface.co/spaces/multimodalart/jev-decision-index/blob/44be00f395c5af148320e9781945fe6ef4351283/data/vision.json)
 - **November 8, 2026** — We released Piccolo-VL checkpoints in [4B](https://huggingface.co/agentscope-ai/Piccolo-4B-VL), [9B](https://huggingface.co/agentscope-ai/Piccolo-9B-VL) and [27B](https://huggingface.co/agentscope-ai/Piccolo-27B-VL) sizes.
@@ -63,7 +63,7 @@ Earlier Piccolo-VL checkpoints also support multimodal input.
 
 ### Piccolo1.5
 
-Run Piccolo1.5 locally with Transformers or serve it over HTTP with SGLang.
+Run Piccolo1.5 locally with Transformers or serve it over HTTP with SGLang. The default revision loads `PiccoloLoopModel` and repeats selected layers according to `config.json`. The `no-loop` revision loads `PiccoloModel` with the same weights and runs each layer once.
 
 - **[Transformers](inference/hf/README.md)** — Load the model in Python and run inference directly.
 - **[SGLang](inference/sglang/README.md)** — Start an HTTP server and send requests to `/v1/systemone`.
@@ -161,11 +161,11 @@ Follow the [Docker guide](docker/README.md) to build the image, mount the checkp
 
 | Model | Text (43) | Multimodal (20) | Cybersecurity (16) | Overall | Δ vs. 1.0 | Group rank |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Piccolo1.5-4B | 73.03 | 64.54 | 48.96 | **62.18** | +6.10 | 1 / 12 |
+| Piccolo1.5-4B | 73.03 | 64.54 | 48.96 | **62.18** | +6.10 | 1 / 15 |
 | Piccolo1.5-9B | 74.43 | 63.52 | 46.49 | **61.48** | +3.29 | 1 / 12 |
 | Piccolo1.5-27B | 79.69 | 72.79 | 67.28 | **73.25** | +4.57 | 1 / 14 |
 
-The overall score gives equal weight to 18 capabilities, six per domain. Cybersecurity uses the public split of Cyber v0.3.4. Gains compare each model with Piccolo1.0 at the same size. Ranks are within size groups. [Report tables](https://decisionplayground.agentscope.io/piccolo-v1-5.html#general) · [Detailed results](evaluation/README.md)
+The overall score gives equal weight to 18 capabilities, six per domain. The paper reports cybersecurity scores on the Public split of the [Agent Cyber Decision Index](https://github.com/agentscope-ai/AgentCyberDecisionIndex). Gains compare each model with Piccolo1.0 at the same size. The 4B group includes 12 checkpoints and three API models. The 9B and 27B groups include 12 and 14 checkpoints, respectively. [Report tables](https://decisionplayground.agentscope.io/piccolo-v1-5.html#general) · [Detailed results](evaluation/README.md)
 
 ### Decision Index and application benchmarks
 

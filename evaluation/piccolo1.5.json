@@ -1,5 +1,5 @@
 {
-  "source": "Piccolo-1.5: Multimodal Decision Models through Recursive Self-Improvement",
+  "source": "Piccolo-1.5: Multimodal Decision Models through Data-Driven Recursive Self-Improvement",
   "source_tables": [
     3,
     6,
@@ -15,8 +15,9 @@
     "multimodal": 20,
     "cybersecurity": 16
   },
-  "aggregation": "Average benchmarks within each capability, then average the 18 capability scores equally. Each domain covers six capabilities. Ranks are within size groups and use unrounded results.",
-  "cybersecurity_split": "Cyber v0.3.4 Public",
+  "aggregation": "Average the benchmarks within each capability, then give all 18 capabilities equal weight. Each domain covers six capabilities. Ranks use unrounded results within each comparison group. The 4B group includes 12 checkpoints and three API models.",
+  "cybersecurity_split": "Agent Cyber Decision Index Public",
+  "cybersecurity_url": "https://github.com/agentscope-ai/AgentCyberDecisionIndex",
   "summary": [
     {
       "model": "Piccolo1.0-4B",
@@ -26,12 +27,12 @@
       "multimodal": 57.1,
       "cybersecurity": 44.3,
       "overall": 56.08,
-      "rank": 5,
-      "group_size": 12,
-      "benchmark_first": 5,
-      "benchmark_top3": 21,
-      "avg_rank": 6.06,
-      "avg_rank_place": 6
+      "rank": 7,
+      "group_size": 15,
+      "benchmark_first": 0,
+      "benchmark_top3": 11,
+      "avg_rank": 7.89,
+      "avg_rank_place": 8
     },
     {
       "model": "Piccolo1.5-4B",
@@ -42,10 +43,10 @@
       "cybersecurity": 48.96,
       "overall": 62.18,
       "rank": 1,
-      "group_size": 12,
-      "benchmark_first": 14,
-      "benchmark_top3": 47,
-      "avg_rank": 2.89,
+      "group_size": 15,
+      "benchmark_first": 6,
+      "benchmark_top3": 25,
+      "avg_rank": 3.94,
       "avg_rank_place": 1,
       "text_gain": 6.19,
       "multimodal_gain": 7.44,

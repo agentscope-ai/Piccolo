@@ -4,21 +4,33 @@
 
 | Model | Text (43) | Multimodal (20) | Cybersecurity (16) | Overall | Δ vs. 1.0 | Group rank |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Piccolo1.5-4B | 73.03 | 64.54 | 48.96 | **62.18** | +6.10 | 1 / 12 |
+| Piccolo1.5-4B | 73.03 | 64.54 | 48.96 | **62.18** | +6.10 | 1 / 15 |
 | Piccolo1.5-9B | 74.43 | 63.52 | 46.49 | **61.48** | +3.29 | 1 / 12 |
 | Piccolo1.5-27B | 79.69 | 72.79 | 67.28 | **73.25** | +4.57 | 1 / 14 |
 
-The overall score gives equal weight to 18 capabilities, six per domain. Cybersecurity uses the public split of Cyber v0.3.4. Gains compare each model with Piccolo1.0 at the same size. Ranks are within size groups. [Report tables](https://decisionplayground.agentscope.io/piccolo-v1-5.html#general) · [Results JSON](piccolo1.5.json)
+The overall score gives equal weight to 18 capabilities, six per domain. The paper reports cybersecurity scores on the Public split of the [Agent Cyber Decision Index](https://github.com/agentscope-ai/AgentCyberDecisionIndex). Gains compare each model with Piccolo1.0 at the same size. The 4B group includes 12 checkpoints and three API models. The 9B and 27B groups include 12 and 14 checkpoints, respectively. [Report tables](https://decisionplayground.agentscope.io/piccolo-v1-5.html#general) · [Results JSON](piccolo1.5.json)
 
-The 79 benchmarks comprise 34 text and 11 vision benchmarks from the public Decision Index, 18 standalone benchmarks and 16 security benchmarks. We average benchmark scores within each capability before computing the overall mean. The comparison includes 38 checkpoints across three size groups. The report evaluates three APIs separately.
+The 79 benchmarks comprise 34 text and 11 vision benchmarks from the public Decision Index, 18 standalone benchmarks and 16 security benchmarks. We average benchmark scores within each capability before computing the overall mean. Table 3 ranks all 41 models within their comparison groups using unrounded scores.
 
 **Scope of the results.** The model cards document some overlap between training and evaluation examples. These results describe the reported suite. Performance on previously unseen tasks may differ.
 
+### Rank coverage
+
+Tables 3 and 7 count first-place and top-three finishes across the 79 benchmarks, including ties. AvgRank is the mean of the 18 capability ranks within each group. Lower values are better.
+
+| Model | Comparison group | First | Top 3 | AvgRank |
+| --- | --- | ---: | ---: | ---: |
+| Piccolo1.5-4B | 4B + API | 6 | 25 | 3.94 |
+| Piccolo1.5-9B | 9B | 15 | 43 | 3.33 |
+| Piccolo1.5-27B | 27B | 19 | 40 | 4.00 |
+
 ### Piccolo1.5 inference settings
 
-The reported evaluation used SGLang on one accelerator with BF16, bidirectional attention and a fixed Loop schedule for each size. The Transformers examples on the model cards run each layer once. To match the evaluation setup, check the repeated layers and residual coefficients in the model cards for [4B](https://huggingface.co/agentscope-ai/Piccolo1.5-4B#inference-settings), [9B](https://huggingface.co/agentscope-ai/Piccolo1.5-9B#inference-settings) and [27B](https://huggingface.co/agentscope-ai/Piccolo1.5-27B#inference-settings). The cards use zero-based layer indices. Figure 13 of the technical report numbers layers from one.
+The reported evaluation used SGLang on one accelerator with BF16, bidirectional attention and a fixed Loop schedule for each size. The default revisions (`main` on Hugging Face and `master` on ModelScope) load `PiccoloLoopModel` and follow the schedule in `config.json`. The `no-loop` revision loads `PiccoloModel` with the same weights and runs each layer once. Its scores can differ from the results above.
 
-### Agent security · Cyber v0.3.4 Public
+To match the evaluation setup, check the repeated layers and residual coefficients in the model cards for [4B](https://huggingface.co/agentscope-ai/Piccolo1.5-4B#inference-settings), [9B](https://huggingface.co/agentscope-ai/Piccolo1.5-9B#inference-settings) and [27B](https://huggingface.co/agentscope-ai/Piccolo1.5-27B#inference-settings). The cards use zero-based layer indices. Figure 13 of the technical report numbers layers from one.
+
+### Agent Cyber Decision Index (Public)
 
 | Capability | 4B | 9B | 27B |
 | --- | ---: | ---: | ---: |
@@ -56,7 +68,7 @@ Scores are on a 0–100 scale. Counts refer to each benchmark’s own evaluation
 | Mind2Web | Step success | 1,256 | 29.22 | 31.45 | 43.71 |
 | WebLINX | Unconditional, test IID | 2,013 | 14.73 | 12.20 | 18.21 |
 
-See Tables 3, 6–8 and Appendix A in *Piccolo-1.5: Multimodal Decision Models through Recursive Self-Improvement*.
+The technical report *Piccolo-1.5: Multimodal Decision Models through Data-Driven Recursive Self-Improvement* describes the evaluation in Section 4.1 and Appendix A. Tables 3 and 6–8 summarize the results. Appendix I lists all 79 benchmark scores.
 
 ## Decision Index and application benchmarks
 
