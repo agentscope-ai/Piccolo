@@ -26,7 +26,7 @@ def answer(question, option_keys, probabilities, question_id):
     kind = question.type
     if kind == "choice":
         names = list(question.criteria)
-    elif kind == "noul":
+    elif kind in ("noul", "multi-choice"):
         names = ["true", "false"]
     else:
         names = [str(i) for i in range(len(question.criteria))]
@@ -38,7 +38,7 @@ def answer(question, option_keys, probabilities, question_id):
     ):
         raise RuntimeError(f"question {question_id!r} scored invalid values")
     by_key = dict(zip(option_keys, probabilities, strict=True))
-    if kind == "noul":
+    if kind in ("noul", "multi-choice"):
         return {"type": "noul", "noul": by_key["true"]}
     by_key = {key: by_key[key] for key in names}
     probabilities = list(by_key.values())
@@ -165,12 +165,19 @@ class PiccoloServing(SystemOneServing):
         split = len(standard_questions)
         if len(result.scores) != split + len(grounding_tasks):
             raise RuntimeError("Scored batch length does not match encoded questions")
-        answers = {
-            key: answer(questions[key], option_keys, probabilities, key)
-            for (key, option_keys), probabilities in zip(
-                standard_questions, result.scores[:split], strict=True
-            )
-        }
+        answers = {}
+        for (key, option, option_keys), probabilities in zip(
+            standard_questions, result.scores[:split], strict=True
+        ):
+            scored = answer(questions[key], option_keys, probabilities, key)
+            if option is None:
+                answers[key] = scored
+                continue
+            group = answers.setdefault(key, {"type": "multi-choice", "probabilities": {}})
+            group["probabilities"][option] = scored["noul"]
+        for key, group in answers.items():
+            if group["type"] == "multi-choice":
+                group["choices"] = questions[key].select(group["probabilities"])
         return result, answers, temperature
 
     async def _handle_non_streaming_request(self, adapted_request, processed, raw_request):

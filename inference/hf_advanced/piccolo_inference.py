@@ -20,6 +20,7 @@ class PiccoloPrediction:
     image_tokens: int | None
     rationale: str | None = None
     rationale_finish_reason: str | None = None
+    choices: list[str] | None = None
 
 
 class PiccoloInference:
@@ -78,7 +79,11 @@ class PiccoloInference:
                 image_tokens = None if grid is None else sum(
                     t * h * w // self.merge_size**2 for t, h, w in grid.tolist()
                 )
-                prompt_tokens = item.inputs["input_ids"].shape[-1]
+                multi_choice = "multi_choice_keys" in item.inputs
+                prompt_tokens = (
+                    int(item.inputs["attention_mask"].sum()) if multi_choice
+                    else item.inputs["input_ids"].shape[-1]
+                )
                 result = self.model(**item.inputs.to(self.device))
                 rationale = None
                 rationale_finish_reason = None
@@ -92,6 +97,7 @@ class PiccoloInference:
                     option_keys=tuple(item.option_keys),
                     logits=result.logits.cpu(),
                     probabilities=result.probabilities.cpu(),
+                    choices=result.choices if multi_choice else None,
                     prompt_tokens=prompt_tokens,
                     image_tokens=image_tokens,
                     rationale=rationale,

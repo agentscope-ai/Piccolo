@@ -31,6 +31,8 @@ with torch.inference_mode():
     for item in processor.encode_request(payload):
         result = model(**item.inputs.to(model.device))
         print(item.question_id, item.option_keys, result.logits, result.probabilities)
+        if payload["questions"][item.question_id]["type"] == "multi-choice":
+            print(result.choices)
         if result.rationale_ids is not None:
             print(
                 item.question_id,

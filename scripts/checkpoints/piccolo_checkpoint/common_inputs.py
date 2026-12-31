@@ -7,7 +7,7 @@ import json
 import re
 from collections.abc import Iterator, Mapping
 from copy import deepcopy
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Annotated, Any, Literal, NotRequired, TypedDict
 from urllib.parse import urlparse
@@ -55,6 +55,15 @@ class SystemOneChoiceQuestion(_Question):
     criteria: dict[str, DecisionText | None] = Field(min_length=1, max_length=len(DEFAULT_CHOICE_LABELS))
 
 
+class SystemOneMultiChoiceQuestion(SystemOneChoiceQuestion):
+    type: Literal["multi-choice"]
+    rationale: Literal[False] = False
+
+    @staticmethod
+    def select(probabilities: Mapping[str, float]) -> list[str]:
+        return [key for key, p in probabilities.items() if p >= 0.5]
+
+
 class SystemOneScoreQuestion(_Question):
     type: Literal["score"]
     criteria: list[DecisionText] = Field(min_length=1, max_length=MAX_SCORE_LEVELS)
@@ -79,6 +88,7 @@ GROUNDING_QUESTION_TYPES = frozenset({"point", "box"})
 SystemOneQuestion = Annotated[
     SystemOneNoulQuestion
     | SystemOneChoiceQuestion
+    | SystemOneMultiChoiceQuestion
     | SystemOneScoreQuestion
     | SystemOnePointQuestion
     | SystemOneBoxQuestion,
@@ -251,6 +261,31 @@ class PreparedRequest:
     image_sources: dict[str, str | bytes]
     _asset_pattern: re.Pattern[str] | None = field(repr=False)
     _state_asset_ids: tuple[str, ...] = field(repr=False)
+
+    def expand_multi_choice(self):
+        """Keep one shared prompt overview and map each option to its noul question."""
+        questions = self.payload["questions"]
+        if not any(q["type"] == "multi-choice" for q in questions.values()):
+            return self, {}
+        expanded = {}
+        groups = {}
+        for key, question in questions.items():
+            if question["type"] != "multi-choice":
+                expanded[key] = question
+                continue
+            groups[key] = {}
+            prompt = render_text(question.get("instructions"))
+            for index, (option, description) in enumerate(question["criteria"].items()):
+                subkey = f"{key}:{index}"
+                while subkey in questions:
+                    subkey += ":"
+                candidate = option if description is None else f"{option}: {render_text(description)}"
+                expanded[subkey] = {
+                    "type": "noul",
+                    "instructions": f"{prompt}\nShould this option be selected?\n{candidate}".strip(),
+                }
+                groups[key][option] = subkey
+        return replace(self, payload={**self.payload, "questions": expanded}), groups
 
 
 def prepare_request(payload: JevRequest) -> PreparedRequest:

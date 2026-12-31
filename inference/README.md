@@ -60,6 +60,7 @@ HF requests contain `state`, the complete `questions` mapping and optional image
 | Question type | `criteria` | Meaning |
 | --- | --- | --- |
 | `choice` | Mapping from option keys to descriptions | Score and normalize over the candidates |
+| `multi-choice` | Same as `choice` | Select zero or more options |
 | `noul` | Optional `true` / `false` descriptions | Estimate the probability that a proposition is true |
 | `score` | Ordered list of level descriptions, from lowest to highest | Score the ordered levels |
 | `point` | Omit | Locate the center of the final search region |

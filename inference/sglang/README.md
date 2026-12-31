@@ -70,6 +70,7 @@ Responses contain `model`, `answers` and `usage`. Answers are keyed by question 
 | Type | Main fields |
 | --- | --- |
 | `choice` | `choice`, candidate `probabilities`, `confidence` |
+| `multi-choice` | `choices` (list of selected keys), per-option `probabilities` |
 | `noul` | `noul`, the probability that the proposition is true |
 | `score` | `score`, level `probabilities`, `confidence`, `legend` |
 | `point` | `point` (`{x, y}` normalized to `[0, 1]`), or `point: null` with `status` (`not_found` / `ambiguous`) |
@@ -78,6 +79,30 @@ Responses contain `model`, `answers` and `usage`. Answers are keyed by question 
 ## choice, noul, and score
 
 For `choice`, `noul`, and `score`, use the question formats and examples following Jev API schema. Send the request to `/v1/systemone` with `model` set to your served model name.
+
+## multi-choice
+
+The server returns keys with P(true) ≥ 0.5 in input order. The list may be empty.
+
+```json
+{
+  "model": "Piccolo",
+  "state": "The bag contains a pen and a book.",
+  "questions": {
+    "items": {
+      "type": "multi-choice",
+      "instructions": "Which items are in the bag?",
+      "criteria": {"A": "pen", "B": "key", "C": "book"}
+    }
+  }
+}
+```
+
+Example `answers.items` response
+
+```json
+{"type": "multi-choice", "choices": ["A", "C"], "probabilities": {"A": 0.95, "B": 0.08, "C": 0.91}}
+```
 
 ## point and box
 
@@ -212,7 +237,7 @@ curl -N --fail-with-body http://127.0.0.1:18604/v1/systemone \
   -d '{"model":"Piccolo","stream":true,"state":"The sky is blue.","questions":{"q":{"type":"noul","instructions":"Is the sky blue?","rationale":true}}}'
 ```
 
-- `answers` contains `model` and the scored `answers` for choice, noul and score
+- `answers` contains `model` and the scored `answers` for choice, multi-choice, noul and score
   questions. It is sent before rationale generation or further grounding
   rounds. Grounding-only requests skip this event.
 - `result` contains the full JSON response, including rationales, grounding

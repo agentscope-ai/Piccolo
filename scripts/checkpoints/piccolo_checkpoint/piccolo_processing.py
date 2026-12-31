@@ -99,8 +99,13 @@ class PiccoloProcessor(Qwen3VLProcessor):
 
     def _encode_questions(self, payload, question_keys, images, ocr):
         request = payload if isinstance(payload, PreparedRequest) else prepare_request(payload)
-        keys = request.payload["questions"] if question_keys is None else question_keys
-        decisions = [prepare_decision(request, key) for key in keys]
+        keys = list(request.payload["questions"] if question_keys is None else question_keys)
+        request, groups = request.expand_multi_choice()
+        decisions = [
+            prepare_decision(request, subkey)
+            for key in keys
+            for subkey in (groups[key].values() if key in groups else (key,))
+        ]
         kwargs = prompt_encoding_kwargs(self)
         asset_order = decisions[0].prompt.asset_order
         if images is None:
@@ -111,10 +116,32 @@ class PiccoloProcessor(Qwen3VLProcessor):
         else:
             pixels = {}
         encoded_images = EncodedImages(asset_order, pixels)
-        return [
+        items = [
             self._encode_decision(decision, encoded_images, kwargs["text_kwargs"], ocr_texts)
             for decision in decisions
         ]
+        if not groups:
+            return items
+        by_id = {item.question_id: item for item in items}
+        return [
+            self._batch_multi_choice(key, groups[key], by_id) if key in groups else by_id[key]
+            for key in keys
+        ]
+
+    def _batch_multi_choice(self, key, options, by_id):
+        """Batch the binary prompts as rows, preserving their individual image order."""
+        rows = [by_id[subkey].inputs for subkey in options.values()]
+        batch = BatchFeature({"multi_choice_keys": tuple(options)})
+        for name in rows[0]:
+            if name in ("input_ids", "attention_mask", "mm_token_type_ids"):
+                batch[name] = torch.nn.utils.rnn.pad_sequence(
+                    [row[name][0] for row in rows],
+                    batch_first=True,
+                    padding_value=self.tokenizer.pad_token_id if name == "input_ids" else 0,
+                )
+            else:
+                batch[name] = torch.cat([row[name] for row in rows])
+        return EncodedDecision(key, tuple(options), batch)
 
     def prepare_media(self, images, *, ocr=None):
         """Normalize decoded images and resolve OCR, sharing pixels when the limits agree."""

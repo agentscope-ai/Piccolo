@@ -642,6 +642,55 @@ def _tiny_hf_config(causal: bool, loop: bool, backend: str = "eager"):
     return cfg
 
 
+@pytest.mark.parametrize("causal", [False, True])
+@pytest.mark.parametrize("loop", [False, True])
+def test_hf_multi_choice_matches_individual_noul(monkeypatch, causal, loop):
+    torch = pytest.importorskip("torch")
+    pytest.importorskip("transformers", minversion="5.19.0")
+    monkeypatch.syspath_prepend(str(CHECKPOINT_SOURCE))
+    from piccolo_checkpoint import piccolo_processing as processing
+    from piccolo_checkpoint.piccolo_loop_modeling import PiccoloLoopModel
+    from piccolo_checkpoint.piccolo_modeling import PiccoloModel
+
+    class Processor(processing.PiccoloProcessor):
+        def __init__(self):
+            self.tokenizer = SimpleNamespace(pad_token_id=0)
+
+        def _encode_decision(self, decision, images, text_kwargs, ocr_texts):
+            prompt = decision.prompt
+            text = prompt.jev_request["questions"][prompt.question_key]["instructions"]
+            ids = torch.tensor([[1, 2, 3] if text.endswith("A: pen") else [1, 4]])
+            return processing.EncodedDecision(
+                prompt.question_key,
+                tuple(c.key for c in decision.candidates),
+                processing.BatchFeature({
+                    "input_ids": ids,
+                    "attention_mask": torch.ones_like(ids),
+                    "candidate_token_ids": torch.tensor([[6, 7]]),
+                }),
+            )
+
+    monkeypatch.setattr(processing, "prompt_encoding_kwargs", lambda _: {"text_kwargs": {}})
+    processor = Processor()
+    payload = {"state": "bag", "questions": {
+        "items": {"type": "multi-choice", "criteria": {"A": "pen", "B": "book"}},
+    }}
+    item, = processor.encode_request(payload)
+    assert item.option_keys == ("A", "B")
+    assert item.inputs["attention_mask"].tolist() == [[1, 1, 1], [1, 1, 0]]
+    cls = PiccoloLoopModel if loop else PiccoloModel
+    model = cls(_tiny_hf_config(causal, loop)).eval()
+    with torch.inference_mode():
+        result = model(**processor(payload).to("cpu"))
+        rows = [
+            model(input_ids=torch.tensor([ids]), candidate_token_ids=torch.tensor([[6, 7]]))
+            for ids in ([1, 2, 3], [1, 4])
+        ]
+    expected = torch.cat([row.probabilities[:, 1:] for row in rows], dim=1)
+    torch.testing.assert_close(result.probabilities, expected, atol=1e-5, rtol=1e-4)
+    assert result.choices == [k for k, p in zip(item.option_keys, expected[0]) if p >= 0.5]
+
+
 def _reference_prefix_lm_decode(
     model, input_ids, selected_token_id: int, guide_ids: list[int], stop_ids: set[int], max_new: int
 ):

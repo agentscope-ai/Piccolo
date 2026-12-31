@@ -162,7 +162,7 @@ def _make_serving(monkeypatch, *, processor=None, score_rounds=None):
     manager = SimpleNamespace(
         model_path="/fake/piccolo",
         served_model_name="piccolo-test",
-        model_config=SimpleNamespace(context_len=32768),
+        model_config=SimpleNamespace(context_len=32768, hf_config=SimpleNamespace()),
         max_req_input_len=32768,
     )
     chat_serving = SimpleNamespace(tokenizer_manager=manager, decision_config=None)
@@ -194,6 +194,39 @@ def _run_request(serving_instance, payload):
         serving_instance._handle_non_streaming_request(adapted, processed, raw_request=None)
     )
     return json.loads(response.body)
+
+
+def test_multi_choice_with_other_questions(monkeypatch):
+    instance, processor, calls = _make_serving(
+        monkeypatch,
+        score_rounds=[([[0.1, 0.9], [0.8, 0.2], [0.5, 0.5], [0.3, 0.7], [1, 0]], 130)],
+    )
+    body = _run_request(instance, {
+        "model": "piccolo-test",
+        "state": "The bag contains a pen and a book.",
+        "questions": {
+            "items": {
+                "type": "multi-choice",
+                "instructions": "Which items are in the bag?",
+                "criteria": {"A": "pen", "B": "key", "C": "book"},
+            },
+            "items:0": {"type": "noul", "instructions": "Is there a pen?"},
+            "other": {"type": "multi-choice", "criteria": {"umbrella": None}},
+        },
+    })
+    assert [call["batch_size"] for call in calls] == [5]
+    questions = processor.encode_request_calls[0][0].payload["questions"]
+    assert all(q["type"] == "noul" for q in questions.values())
+    assert next(iter(questions.values()))["instructions"].endswith("A: pen")
+    assert body["answers"] == {
+        "items": {
+            "type": "multi-choice",
+            "choices": ["A", "C"],
+            "probabilities": {"A": 0.9, "B": 0.2, "C": 0.5},
+        },
+        "items:0": {"type": "noul", "noul": 0.7},
+        "other": {"type": "multi-choice", "choices": [], "probabilities": {"umbrella": 0}},
+    }
 
 
 def test_point_and_box_multi_round_batching(monkeypatch):

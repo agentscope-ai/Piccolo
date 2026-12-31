@@ -12,6 +12,7 @@ from transformers.models.qwen3_5.modeling_qwen3_5 import (
 )
 from transformers.utils import ModelOutput
 
+from .common_inputs import SystemOneMultiChoiceQuestion
 from .piccolo_configuration import PiccoloConfig, PiccoloTextConfig
 
 
@@ -21,6 +22,7 @@ class CandidateOutput(ModelOutput):
     probabilities: torch.Tensor | None = None
     rationale_ids: tuple[torch.Tensor, ...] | None = None
     rationale_finish_reason: tuple[str, ...] | None = None
+    choices: list[str] | None = None
 
 
 def _normalize_stop_token_ids(stop_token_ids, model) -> set[int]:
@@ -403,6 +405,7 @@ class PiccoloModel(Qwen3_5ForConditionalGeneration):
         attention_mask=None,
         candidate_token_ids=None,
         *,
+        multi_choice_keys=None,
         rationale: bool = False,
         rationale_guide_ids=None,
         rationale_stop_token_ids=None,
@@ -437,6 +440,15 @@ class PiccoloModel(Qwen3_5ForConditionalGeneration):
         candidates, probabilities, _ = self._score_candidates(
             output.last_hidden_state, attention_mask, candidate_token_ids
         )
+        if multi_choice_keys is not None:
+            # Each noul row is [false, true]. Return one binary logit per option.
+            positive = probabilities[:, 1]
+            scores = dict(zip(multi_choice_keys, positive.tolist(), strict=True))
+            return CandidateOutput(
+                logits=(candidates[:, 1] - candidates[:, 0]).unsqueeze(0),
+                probabilities=positive.unsqueeze(0),
+                choices=SystemOneMultiChoiceQuestion.select(scores),
+            )
         return CandidateOutput(logits=candidates, probabilities=probabilities)
 
     def generate(self, *args, **kwargs):

@@ -40,6 +40,27 @@ you can also use `processor(payload)`. Image requests pass through the complete
 multimodal model. Probabilities always follow `item.option_keys`. The model and
 processor support independent reloading after `save_pretrained()`.
 
+### Multi-choice
+
+```python
+payload = {
+    "state": "The bag contains a pen and a book.",
+    "questions": {
+        "items": {
+            "type": "multi-choice",
+            "instructions": "Which items are in the bag?",
+            "criteria": {"A": "pen", "B": "key", "C": "book"},
+        }
+    },
+}
+with torch.inference_mode():
+    result = model(**processor(payload).to(model.device))
+print(result.choices, result.probabilities)
+```
+
+`choices` lists keys with P(true) ≥ 0.5 in input order and can be empty.
+`probabilities` and `logits` have shape `[1, number_of_options]`.
+
 ### Optional OCR
 
 With a checkpoint exported using the current tools, install
@@ -81,7 +102,8 @@ Inputs contain `state`, `questions` and optional `assets`. They do not need the
 | `item.option_keys` | Candidate order |
 | `item.inputs` | Encoded tensors ready to pass to the model |
 | `result.logits` | Candidate scores |
-| `result.probabilities` | Probabilities normalized over the candidate set |
+| `result.probabilities` | Per-option P(true) for `multi-choice`, otherwise normalized over the candidate set |
+| `result.choices` | Selected keys for `multi-choice`, otherwise `None` |
 | `result.rationale_ids` | Tuple of 1D generated token-ID tensors when `rationale` is enabled, otherwise `None` |
 | `result.rationale_finish_reason` | Tuple of `"stop"` / `"length"` finish reasons when `rationale` is enabled, otherwise `None` |
 

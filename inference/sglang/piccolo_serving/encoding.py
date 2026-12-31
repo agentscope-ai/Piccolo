@@ -117,7 +117,16 @@ class PiccoloEncoder:
         if any("path" in asset for asset in body.assets.values()):
             raise ValueError("Image assets require HTTP/HTTPS url or data_base64, not local paths")
         request = body.prepare()
-        standard_keys, grounding_keys = self._partition_questions(body.questions)
+        options = {}
+        if any(q.type == "multi-choice" for q in body.questions.values()):
+            # Let SGLang schedule unpadded rows instead of building the HF tensor batch.
+            request, groups = request.expand_multi_choice()
+            options = {
+                subkey: (key, option)
+                for key, group in groups.items()
+                for option, subkey in group.items()
+            }
+        standard_keys, grounding_keys = self._partition_questions(request.payload["questions"])
         # Keep image downloads and decoding outside the shared processor lock.
         images = self.load_request_images(request.image_sources, download=download_image)
 
@@ -129,7 +138,7 @@ class PiccoloEncoder:
         )
         return (
             iter(standard_encoded + grounding_encoded),
-            standard_questions,
+            [(*options.get(key, (key, None)), labels) for key, labels in standard_questions],
             grounding_tasks,
             rationale_tasks,
         )
@@ -137,7 +146,7 @@ class PiccoloEncoder:
     def _partition_questions(self, questions):
         standard_keys, grounding_keys = [], []
         for key, question in questions.items():
-            target = grounding_keys if question.type in self.grounding_types else standard_keys
+            target = grounding_keys if question["type"] in self.grounding_types else standard_keys
             target.append(key)
         return standard_keys, grounding_keys
 
